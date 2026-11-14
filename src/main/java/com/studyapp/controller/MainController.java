@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.studyapp.db.ConnectionStatus;
 import com.studyapp.db.DatabaseConnection;
 import com.studyapp.model.CardReview;
 import com.studyapp.model.Deck;
@@ -45,25 +46,64 @@ public class MainController {
     }
 
     // --------- AUTHENTICATION --------------
+    static final String MSG_BAD_CREDENTIALS =
+            "Incorrect MySQL username or password.";
+    static final String MSG_UNREACHABLE =
+            "Cannot reach the MySQL server on localhost:3306. "
+                    + "Check that MySQL is running, then try again.";
+    static final String MSG_SAVED_CREDENTIALS_REJECTED =
+            "The saved MySQL username or password is no longer accepted. Please sign in again.";
+    static final String MSG_UNREACHABLE_AT_STARTUP =
+            MSG_UNREACHABLE + " Your saved sign-in details were kept.";
+
+    private String autoLoginMessage;
+
     public boolean tryAutoLogin() {
-        if (!CredentialHandler.validateCredentials()) return false;
+        autoLoginMessage = null;
+        if (!CredentialHandler.hasSavedCredentials()) return false;
+
+        ConnectionStatus status = CredentialHandler.validateCredentials();
+        if (status != ConnectionStatus.OK) {
+            autoLoginMessage = autoLoginFailureMessage(status);
+            return false;
+        }
         try {
             DatabaseConnection.initializeDatabase();
             loadData();
             return true;
         } catch (CustomException e) {
+            autoLoginMessage = e.getMessage();
             return false;
         }
     }
 
+    /**
+     * Why the last {@link #tryAutoLogin()} failed, or {@code null} when it
+     * succeeded or there were no saved credentials to try.
+     */
+    public String getAutoLoginMessage() {
+        return autoLoginMessage;
+    }
+
     public void login(String username, String password) throws CustomException {
-        if (!DatabaseConnection.authenticate(username, password)) {
-            throw new CustomException("Invalid credentials.");
+        ConnectionStatus status = DatabaseConnection.checkConnection(username, password);
+        if (status != ConnectionStatus.OK) {
+            throw new CustomException(loginFailureMessage(status));
         }
         CredentialHandler.save(username, password);
         DatabaseConnection.setCredentials(username, password);
         DatabaseConnection.initializeDatabase();
         loadData();
+    }
+
+    static String loginFailureMessage(ConnectionStatus status) {
+        return status == ConnectionStatus.BAD_CREDENTIALS ? MSG_BAD_CREDENTIALS : MSG_UNREACHABLE;
+    }
+
+    static String autoLoginFailureMessage(ConnectionStatus status) {
+        return status == ConnectionStatus.BAD_CREDENTIALS
+                ? MSG_SAVED_CREDENTIALS_REJECTED
+                : MSG_UNREACHABLE_AT_STARTUP;
     }
 
     //------------- DMLs --------------------

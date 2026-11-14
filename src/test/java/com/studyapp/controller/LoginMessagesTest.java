@@ -1,0 +1,50 @@
+package com.studyapp.controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import com.studyapp.db.ConnectionStatus;
+
+/**
+ * A stopped server and a wrong password must lead to different messages,
+ * and only a wrong password may clear the saved sign-in details.
+ * These tests touch neither the database nor the saved preferences.
+ */
+class LoginMessagesTest {
+
+    @Test
+    void signInMessagesAreDistinct() {
+        assertEquals(MainController.MSG_BAD_CREDENTIALS,
+                MainController.loginFailureMessage(ConnectionStatus.BAD_CREDENTIALS));
+        assertEquals(MainController.MSG_UNREACHABLE,
+                MainController.loginFailureMessage(ConnectionStatus.UNREACHABLE));
+        assertNotEquals(MainController.MSG_BAD_CREDENTIALS, MainController.MSG_UNREACHABLE);
+    }
+
+    @Test
+    void autoLoginMessagesAreDistinct() {
+        assertEquals(MainController.MSG_SAVED_CREDENTIALS_REJECTED,
+                MainController.autoLoginFailureMessage(ConnectionStatus.BAD_CREDENTIALS));
+        assertEquals(MainController.MSG_UNREACHABLE_AT_STARTUP,
+                MainController.autoLoginFailureMessage(ConnectionStatus.UNREACHABLE));
+    }
+
+    @Test
+    void unreachableMessageDoesNotBlameTheCredentials() {
+        String message = MainController.MSG_UNREACHABLE.toLowerCase();
+        assertFalse(message.contains("incorrect"));
+        assertFalse(message.contains("invalid"));
+        assertTrue(message.contains("cannot reach"));
+    }
+
+    @Test
+    void savedCredentialsAreClearedOnlyWhenRejected() {
+        assertTrue(CredentialHandler.shouldClearSavedCredentials(ConnectionStatus.BAD_CREDENTIALS));
+        assertFalse(CredentialHandler.shouldClearSavedCredentials(ConnectionStatus.UNREACHABLE));
+        assertFalse(CredentialHandler.shouldClearSavedCredentials(ConnectionStatus.OK));
+    }
+}

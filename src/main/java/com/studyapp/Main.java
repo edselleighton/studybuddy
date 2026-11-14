@@ -6,6 +6,7 @@ import com.studyapp.view.SetupPanel;
 
 import com.studyapp.view.SplashScreen;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -25,6 +26,11 @@ public class Main extends Application {
             primaryStage.setTitle("Study Assistant");
             primaryStage.setScene(setupScene);
             primaryStage.show();
+
+            String autoLoginMessage = MAIN_CONTROLLER.getAutoLoginMessage();
+            if (autoLoginMessage != null) {
+                Platform.runLater(() -> MainFrame.showErrorDialog(autoLoginMessage));
+            }
         }
     }
 

@@ -29,12 +29,37 @@ public class DatabaseConnection {
         PASS = password;
     }
 
-    public static boolean authenticate(String username, String password) {
+    /** SQLState class 28: invalid authorization (MySQL reports 28000 for a wrong username or password). */
+    private static final String SQLSTATE_INVALID_AUTHORIZATION = "28000";
+
+    /**
+     * Tries to sign in to the MySQL server and says why it failed, so that a
+     * stopped server is not reported as a wrong password.
+     */
+    public static ConnectionStatus checkConnection(String username, String password) {
         try (Connection conn = DriverManager.getConnection(BASE_URL, username, password)) {
-            return conn != null;
+            return ConnectionStatus.OK;
         } catch (SQLException e) {
-            return false;
+            return classify(e);
         }
+    }
+
+    /**
+     * Maps a connection failure to a status. Only SQLState 28000 anywhere in
+     * the exception chain counts as bad credentials; everything else
+     * (connection refused, timeout, unknown host) is treated as unreachable.
+     */
+    static ConnectionStatus classify(SQLException e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql
+                    && SQLSTATE_INVALID_AUTHORIZATION.equals(sql.getSQLState())) {
+                return ConnectionStatus.BAD_CREDENTIALS;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return ConnectionStatus.UNREACHABLE;
     }
 
     public static void initializeDatabase() throws CustomException {

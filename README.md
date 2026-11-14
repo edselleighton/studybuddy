@@ -46,11 +46,11 @@ Study Assistant is a JavaFX desktop application for creating and managing flashc
 | Component        | Technology                         |
 |------------------|------------------------------------|
 | Language         | Java 21                            |
-| UI Framework     | JavaFX 21.0.2                      |
+| UI Framework     | JavaFX 21.0.13                     |
 | Build Tool       | Maven                              |
 | Database         | MySQL                              |
-| JSON             | Gson 2.10.1                        |
-| String Matching  | Apache Commons Text 1.12.0         |
+| JSON             | Gson 2.15.0                        |
+| String Matching  | Apache Commons Text 1.15.0         |
 | String Matching  | java-string-similarity 2.0.0       |
 | Semantic Matching| extjwnl 2.0.5 + extjwnl-data-wn31  |
 
@@ -84,6 +84,30 @@ Study Assistant is a JavaFX desktop application for creating and managing flashc
 
    On the first launch, a login screen will appear. Enter your MySQL username and password. The app will automatically create the database, tables, and sample data. Credentials are stored via the Java Preferences API and used for auto-login on future launches.
 
+### Recommended: a dedicated MySQL user
+
+Do not sign in to the app as `root`. Create a `studybuddy` MySQL user that can only use the `study_assistant` schema:
+
+1. Open `db/create_app_user.sql` and replace `REPLACE_WITH_A_STRONG_PASSWORD` with a password of your own. Do not commit the edited file.
+
+2. Run the script once as a MySQL administrator:
+
+   ```powershell
+   Get-Content db\create_app_user.sql | mysql -u root -p
+   ```
+
+3. Start the app and sign in as `studybuddy` with the password you chose.
+
+What the script does:
+
+- Creates `'studybuddy'@'localhost'`. The user can connect only from this PC.
+- Grants `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `REFERENCES`, `INDEX`, `CREATE VIEW`, `DROP` and `TRIGGER` on `study_assistant.*` only. The app needs `CREATE`, `CREATE VIEW` and `TRIGGER` because it creates its own tables, view and trigger at start-up. The user has no global privileges and cannot read other schemas.
+- Turns on the server setting `log_bin_trust_function_creators`. MySQL 8 has binary logging on by default, and without this setting a user who is not an administrator cannot create the app's trigger (error 1419).
+
+The script does not create the database. Let the app create it on first start, so that the sample data is loaded.
+
+If the database already exists (you used the app as `root` before), the `studybuddy` user works with it as it is. Your decks stay in place.
+
 ---
 
 ## User Manual
@@ -94,10 +118,14 @@ Study Assistant is a JavaFX desktop application for creating and managing flashc
 - A login card will appear asking for your MySQL **Username** and **Password**.
 - These are your MySQL server credentials (not a separate app account).
 - Click **Sign In** to authenticate and load the application.
-- If authentication fails, an error message is shown and you can retry.
+- If sign-in fails, the error message says why and you can retry:
+    - **Incorrect MySQL username or password** - the server answered and rejected the sign-in details.
+    - **Cannot reach the MySQL server** - the server is stopped or not listening on `localhost:3306`. Start MySQL and try again.
 
 **Subsequent launches:**
 - If valid credentials are already saved, the app skips the login screen and opens directly via the splash screen.
+- If the MySQL server cannot be reached, the app says so and shows the login screen. The saved credentials are kept, so the next launch signs in again once the server is running.
+- If the server rejects the saved credentials (for example after a password change), they are removed and you sign in again.
 - To remove saved credentials:
     ```powershell
     reg delete HKCU\Software\JavaSoft\Prefs\com\studyapp /f
@@ -360,6 +388,8 @@ Another question?,Another answer.
 studybuddy/
 |-- pom.xml
 |-- README.md
+|-- db/
+|   `-- create_app_user.sql            # Run once as a MySQL administrator; see Setup
 |-- sample-data/
 |   |-- sample-deck.json
 |   |-- sample-data2.json
@@ -391,6 +421,7 @@ studybuddy/
     |   |       |-- FlashcardDAOImpl.java
     |   |       `-- StudySessionDAOImpl.java
     |   |-- db/
+    |   |   |-- ConnectionStatus.java
     |   |   `-- DatabaseConnection.java
     |   |-- model/
     |   |   |-- CardReview.java
