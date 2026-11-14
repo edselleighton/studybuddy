@@ -1,22 +1,25 @@
 -- =============================================================
 --  Study Assistant - dedicated MySQL user (least privilege)
 --
---  Run this ONCE as a MySQL administrator (for example root):
+--  Run this ONCE as a MySQL administrator (for example root).
+--  In PowerShell, from the project folder:
 --
---      mysql -u root -p < db/create_app_user.sql
+--      Get-Content src\main\resources\db\create_app_user.sql |
+--          & "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
 --
---  BEFORE running: replace the placeholder password below with a
---  strong password of your own. Do not commit your edited copy.
+--  MySQL generates a random password for the new user and prints
+--  it ONCE in the output (column "generated password"). Copy it,
+--  then sign in to Study Assistant as 'studybuddy' with it.
+--  No password is ever written in this file. Needs MySQL 8.0.18+.
 --
---  Then sign in to Study Assistant as 'studybuddy' with that
---  password instead of root. The app creates the study_assistant
---  database, tables, view, indexes and trigger by itself on first
---  start, so this script must NOT create the database: the app
---  loads the sample data only when the database is brand new.
+--  The app creates the study_assistant database, tables, view,
+--  indexes and trigger by itself on first start, so this script
+--  must NOT create the database: the app loads the sample data
+--  only when the database is brand new.
 -- =============================================================
 
 CREATE USER IF NOT EXISTS 'studybuddy'@'localhost'
-    IDENTIFIED BY 'REPLACE_WITH_A_STRONG_PASSWORD';
+    IDENTIFIED BY RANDOM PASSWORD;
 
 -- Everything is limited to the study_assistant schema.
 --   SELECT, INSERT, UPDATE, DELETE  everyday use
@@ -44,6 +47,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE,
 -- administrator instead.
 SET PERSIST log_bin_trust_function_creators = 1;
 
+-- If the user already existed, no password is printed. To get a new
+-- one (also if you lost the password), run as an administrator:
+--     ALTER USER 'studybuddy'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 -- To check the result:
 --     SHOW GRANTS FOR 'studybuddy'@'localhost';
 -- To undo everything:

@@ -6,10 +6,12 @@
 
     <groupId>com.studyapp</groupId>
     <artifactId>study-assistant</artifactId>
-    <version>2.0.0-SNAPSHOT</version>
+    <version>${revision}</version>
     <packaging>jar</packaging>
 
     <properties>
+        <!-- Override on release builds: -Drevision=X.Y.Z -->
+        <revision>2.0.0-SNAPSHOT</revision>
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.13</javafx.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -166,7 +168,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
-                <version>3.5.1</version>
+                <version>3.6.2</version>
                 <executions>
                     <execution>
                         <phase>package</phase>
@@ -187,6 +189,8 @@
                                         <exclude>META-INF/*.SF</exclude>
                                         <exclude>META-INF/*.DSA</exclude>
                                         <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/*/module-info.class</exclude>
                                     </excludes>
                                 </filter>
                             </filters>

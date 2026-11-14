@@ -61,25 +61,25 @@ Study Assistant is a JavaFX desktop application for creating and managing flashc
 ### Prerequisites
 
 - JDK 21 or later
-- Apache Maven 3.6+
-- MySQL Server 8.x
+- MySQL Server 8.0.18 or later
+- No Maven install is needed: the project includes the Maven wrapper (`mvnw.cmd`), which downloads Maven 3.9.9. If you use your own Maven, it must be 3.9 or later.
 
 ### Steps
 
 1. **Clone or download** the project folder.
 
-2. **Ensure your MySQL server** is running and accepting connections on `localhost`.
+2. **Ensure your MySQL server** is running and accepting connections on `localhost:3306`.
 
-3. **(Optional) Build the project:**
+3. **(Optional) Build the project and run the tests:**
 
    ```powershell
-   mvn clean install
+   .\mvnw.cmd clean verify
    ```
 
 4. **Run the application:**
 
    ```powershell
-   mvn javafx:run
+   .\mvnw.cmd javafx:run
    ```
 
    On the first launch, a login screen will appear. Enter your MySQL username and password. The app will automatically create the database, tables, and sample data. Credentials are stored via the Java Preferences API and used for auto-login on future launches.
@@ -88,19 +88,25 @@ Study Assistant is a JavaFX desktop application for creating and managing flashc
 
 Do not sign in to the app as `root`. Create a `studybuddy` MySQL user that can only use the `study_assistant` schema:
 
-1. Open `db/create_app_user.sql` and replace `REPLACE_WITH_A_STRONG_PASSWORD` with a password of your own. Do not commit the edited file.
-
-2. Run the script once as a MySQL administrator:
+1. Run the script once as a MySQL administrator. The MySQL installer does not add `mysql.exe` to your PATH, so use its full path (adjust the folder if your MySQL version differs):
 
    ```powershell
-   Get-Content db\create_app_user.sql | mysql -u root -p
+   Get-Content src\main\resources\db\create_app_user.sql | & "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
    ```
 
-3. Start the app and sign in as `studybuddy` with the password you chose.
+2. MySQL generates a random password for the new user and prints it **once**, in the `generated password` column of the output. Copy it. No password is ever written into the script.
+
+3. Start the app and sign in as `studybuddy` with that password.
+
+If you lose the password, or the user already existed so none was printed, get a new one:
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -e "ALTER USER 'studybuddy'@'localhost' IDENTIFIED BY RANDOM PASSWORD;"
+```
 
 What the script does:
 
-- Creates `'studybuddy'@'localhost'`. The user can connect only from this PC.
+- Creates `'studybuddy'@'localhost'` with a server-generated password. The user can connect only from this PC.
 - Grants `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `REFERENCES`, `INDEX`, `CREATE VIEW`, `DROP` and `TRIGGER` on `study_assistant.*` only. The app needs `CREATE`, `CREATE VIEW` and `TRIGGER` because it creates its own tables, view and trigger at start-up. The user has no global privileges and cannot read other schemas.
 - Turns on the server setting `log_bin_trust_function_creators`. MySQL 8 has binary logging on by default, and without this setting a user who is not an administrator cannot create the app's trigger (error 1419).
 
@@ -388,8 +394,6 @@ Another question?,Another answer.
 studybuddy/
 |-- pom.xml
 |-- README.md
-|-- db/
-|   `-- create_app_user.sql            # Run once as a MySQL administrator; see Setup
 |-- sample-data/
 |   |-- sample-deck.json
 |   |-- sample-data2.json
@@ -455,6 +459,7 @@ studybuddy/
     |       `-- StudyPanel.java
     `-- resources/
         `-- db/
+            |-- create_app_user.sql    # Run once as a MySQL administrator; see Setup
             |-- SampleData.sql
             `-- StudyAssistantSchema.sql
 ```

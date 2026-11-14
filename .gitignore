@@ -46,3 +46,9 @@ bin/
 **/db.properties
 .env*
 *.local.properties
+
+# Local secrets
+db/*.local.sql
+*.local.sql
+*.pem
+*.key
