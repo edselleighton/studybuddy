@@ -109,6 +109,102 @@ public class ExitPanel {
         dialog.show();
     }
 
+    /**
+     * Asks before signing out. {@code onSignOut} runs once the user confirms
+     * (and, when they chose to save, only after the save succeeded).
+     */
+    public static void showSignOut(BorderPane mainLayout, MainController mc, Runnable onSignOut) {
+        if (mc.hasUnsavedChanges()) {
+            createSaveOrDiscardSignOut(mc, onSignOut);
+        } else {
+            createSignOut(onSignOut);
+        }
+    }
+
+    private static void createSignOut(Runnable onSignOut) {
+        Stage dialog = createDialog();
+        dialog.setTitle("Sign Out");
+        VBox container = createContainer();
+
+        Label title = createTitle("Sign\nOut?");
+        Label description = createDescription("Your saved sign-in will be removed from this PC. "
+                + "You will need your MySQL username and password to sign in again.");
+
+        Button cancelBtn = createStyledButton("CANCEL", BUTTON_GRAY, BUTTON_GRAY_HOVER);
+        cancelBtn.setOnAction(e -> dialog.close());
+
+        Button signOutBtn = createStyledButton("SIGN OUT", BUTTON_RED, BUTTON_RED_HOVER);
+        signOutBtn.setOnAction(e -> {
+            dialog.close();
+            onSignOut.run();
+        });
+
+        VBox buttonBox = new VBox(10);
+        buttonBox.setAlignment(Pos.CENTER);
+        buttonBox.getChildren().addAll(cancelBtn, signOutBtn);
+
+        container.getChildren().addAll(createTopBar(dialog), title, description, buttonBox);
+        showDialog(dialog, container, 500);
+    }
+
+    private static void createSaveOrDiscardSignOut(MainController mc, Runnable onSignOut) {
+        Stage dialog = createDialog();
+        dialog.setTitle("Sign Out");
+        VBox container = createContainer();
+
+        Label title = createTitle("Save \nProgress?");
+        Label description = createDescription("You have unsaved changes. Save them before signing out? "
+                + "Your saved sign-in will be removed from this PC.");
+        VBox.setMargin(description, new Insets(10, 20, 10, 0));
+
+        Label errorLabel = new Label();
+        errorLabel.setFont(UiScale.bodyFont(13));
+        errorLabel.setTextFill(Color.web(ERROR_COLOR));
+        errorLabel.setWrapText(true);
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
+
+        Button cancelBtn = createStyledButton("CANCEL", BUTTON_GRAY, BUTTON_GRAY_HOVER);
+        cancelBtn.setOnAction(e -> dialog.close());
+
+        Button discardBtn = createStyledButton("DISCARD AND SIGN OUT", BUTTON_RED, BUTTON_RED_HOVER);
+        discardBtn.setOnAction(e -> {
+            dialog.close();
+            onSignOut.run();
+        });
+
+        Button saveBtn = createStyledButton("SAVE AND SIGN OUT", BUTTON_GREEN, BUTTON_GREEN_HOVER);
+        saveBtn.setOnAction(e -> {
+            try {
+                mc.saveChanges();
+            } catch (CustomException ex) {
+                errorLabel.setText("⚠ " + (ex.getMessage() != null ? ex.getMessage() : "Failed to save. Please try again."));
+                errorLabel.setVisible(true);
+                errorLabel.setManaged(true);
+                return;
+            }
+            dialog.close();
+            onSignOut.run();
+        });
+
+        VBox buttonBox = new VBox(10);
+        buttonBox.setAlignment(Pos.CENTER);
+        buttonBox.getChildren().addAll(cancelBtn, discardBtn, saveBtn);
+
+        container.getChildren().addAll(createTopBar(dialog), title, description, errorLabel, buttonBox);
+        // Three buttons and a longer text need more room than the two-button dialogs.
+        showDialog(dialog, container, 580);
+    }
+
+    private static void showDialog(Stage dialog, VBox container, double height) {
+        container.setPrefHeight(height);
+        Scene scene = new Scene(container, 300, height);
+        scene.setFill(Color.TRANSPARENT);
+        dialog.setScene(scene);
+        dialog.setResizable(false);
+        dialog.show();
+    }
+
     private static Stage createDialog() {
         Stage dialog = new Stage();
         dialog.initModality(Modality.APPLICATION_MODAL);

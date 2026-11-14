@@ -19,7 +19,9 @@ import javafx.stage.Stage;
 
 public class SetupPanel {
     private static final double SETUP_WIDTH = 340;
-    private static final double SETUP_HEIGHT = 520;
+    private static final double SETUP_HEIGHT = 580;
+    /** Dark amber, readable on the light card. */
+    private static final String WARNING_AMBER = "#b45309";
 
     public static Scene createScene(Stage primaryStage, MainController mainController, Runnable onSuccess) {
         String primaryBlue  = "#1A438E";
@@ -29,7 +31,7 @@ public class SetupPanel {
         loginRoot.setPadding(new Insets(0, 40, 40, 40));
         loginRoot.setAlignment(Pos.TOP_LEFT);
         loginRoot.setPrefWidth(300);
-        loginRoot.setPrefHeight(500);
+        loginRoot.setPrefHeight(SETUP_HEIGHT - 20);
         loginRoot.setStyle(
                 "-fx-background-color: " + cardBg + "; " +
                         "-fx-background-radius: 20; " +
@@ -84,6 +86,22 @@ public class SetupPanel {
         userField.setPromptText("username");
         VBox.setMargin(userField, new Insets(0, 0, 10, 0));
 
+        // Shown while the username is the MySQL administrator. A warning only: sign-in still works.
+        Label rootWarning = new Label("root is the MySQL administrator. "
+                + "A limited 'studybuddy' user is safer.");
+        rootWarning.setFont(UiScale.bodyFont(13));
+        rootWarning.setTextFill(Color.web(WARNING_AMBER));
+        rootWarning.setWrapText(true);
+        rootWarning.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        rootWarning.setVisible(false);
+        rootWarning.setManaged(false);
+        VBox.setMargin(rootWarning, new Insets(-15, 0, 0, 0));
+        userField.textProperty().addListener((obs, oldText, newText) -> {
+            boolean root = MainController.isRootUser(newText);
+            rootWarning.setVisible(root);
+            rootWarning.setManaged(root);
+        });
+
         Label passLabel = new Label("Enter Password: ");
         passLabel.setTextFill(Color.web(primaryBlue));
         passLabel.setFont(UiScale.headingFont(18));
@@ -129,7 +147,7 @@ public class SetupPanel {
             connectBtn.setText("SIGN IN");
         });
 
-        loginRoot.getChildren().addAll(topBar, titleLabel, userLabel, userField, passLabel, passField, connectBtn);
+        loginRoot.getChildren().addAll(topBar, titleLabel, userLabel, userField, rootWarning, passLabel, passField, connectBtn);
 
         StackPane wrapper = new StackPane(loginRoot);
         wrapper.setStyle("-fx-background-color: transparent;");

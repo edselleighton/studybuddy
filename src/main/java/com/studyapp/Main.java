@@ -20,17 +20,31 @@ public class Main extends Application {
         if (MAIN_CONTROLLER.tryAutoLogin()) {
             SplashScreen.show(primaryStage, MAIN_CONTROLLER, () -> {});
         } else {
-            Scene setupScene = SetupPanel.createScene(primaryStage, MAIN_CONTROLLER, () ->
-                    SplashScreen.show(primaryStage, MAIN_CONTROLLER, () -> {})
-            );
-            primaryStage.setTitle("Study Assistant");
-            primaryStage.setScene(setupScene);
-            primaryStage.show();
+            showLogin(primaryStage, MAIN_CONTROLLER.getAutoLoginMessage());
+        }
+    }
 
-            String autoLoginMessage = MAIN_CONTROLLER.getAutoLoginMessage();
-            if (autoLoginMessage != null) {
-                Platform.runLater(() -> MainFrame.showErrorDialog(autoLoginMessage));
-            }
+    /**
+     * Shows the login card on the primary stage: at start-up when there is
+     * no usable saved login, and again after signing out.
+     *
+     * @param message shown in an error dialog once the card is visible, or {@code null}
+     */
+    public static void showLogin(Stage stage, String message) {
+        // Coming back from the main window: leave its maximised state and its exit prompt.
+        stage.hide();
+        stage.setMaximized(false);
+        stage.setOnCloseRequest(null);
+
+        Scene setupScene = SetupPanel.createScene(stage, MAIN_CONTROLLER, () ->
+                SplashScreen.show(stage, MAIN_CONTROLLER, () -> {})
+        );
+        stage.setTitle("Study Assistant");
+        stage.setScene(setupScene);
+        stage.show();
+
+        if (message != null) {
+            Platform.runLater(() -> MainFrame.showErrorDialog(message));
         }
     }
 

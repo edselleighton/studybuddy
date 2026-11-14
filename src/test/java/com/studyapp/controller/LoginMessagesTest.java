@@ -42,6 +42,26 @@ class LoginMessagesTest {
     }
 
     @Test
+    void unreachableMessageNamesTheServerAddress() {
+        assertTrue(MainController.MSG_UNREACHABLE.contains(
+                com.studyapp.db.DatabaseConnection.serverAddress()));
+        assertTrue(MainController.MSG_UNREACHABLE_AT_STARTUP.contains(
+                com.studyapp.db.DatabaseConnection.serverAddress()));
+    }
+
+    @Test
+    void rootIsRecognisedWhateverTheCaseOrSpacing() {
+        assertTrue(MainController.isRootUser("root"));
+        assertTrue(MainController.isRootUser("ROOT"));
+        assertTrue(MainController.isRootUser("  Root "));
+        assertFalse(MainController.isRootUser("studybuddy"));
+        assertFalse(MainController.isRootUser("root2"));
+        assertFalse(MainController.isRootUser("notroot"));
+        assertFalse(MainController.isRootUser(""));
+        assertFalse(MainController.isRootUser(null));
+    }
+
+    @Test
     void unreadableSavedLoginHasItsOwnMessage() {
         String message = MainController.MSG_SAVED_LOGIN_UNREADABLE;
         assertNotEquals(MainController.MSG_SAVED_CREDENTIALS_REJECTED, message);

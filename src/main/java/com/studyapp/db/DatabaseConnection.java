@@ -15,18 +15,38 @@ import java.sql.Statement;
 
 public class DatabaseConnection {
 
-    private static final String BASE_URL  = "jdbc:mysql://localhost:3306/";
-    private static final String DB_URL    = "jdbc:mysql://localhost:3306/study_assistant";
+    static final String HOST = "localhost";
+    static final int PORT = 3306;
     private static final String DB_NAME   = "study_assistant";
+    /** Give up after 5 seconds when the server does not answer, so the app cannot hang. */
+    private static final String URL_OPTIONS = "?connectTimeout=5000";
+    static final String BASE_URL  = "jdbc:mysql://" + HOST + ":" + PORT + "/" + URL_OPTIONS;
+    static final String DB_URL    = "jdbc:mysql://" + HOST + ":" + PORT + "/" + DB_NAME + URL_OPTIONS;
     private static final String SCHEMA_SCRIPT = "/db/StudyAssistantSchema.sql";
     private static final String SAMPLE_DATA_SCRIPT = "/db/SampleData.sql";
 
     private static String USER;
     private static String PASS;
 
+    /** The server the app connects to, as shown in messages: {@code localhost:3306}. */
+    public static String serverAddress() {
+        return HOST + ":" + PORT;
+    }
+
     public static void setCredentials(String username, String password) {
         USER = username;
         PASS = password;
+    }
+
+    /** Forgets the login of the current session (sign-out). */
+    public static void clearCredentials() {
+        USER = null;
+        PASS = null;
+    }
+
+    /** The MySQL user of the current session, or {@code null} when signed out. */
+    public static String currentUser() {
+        return USER;
     }
 
     /** SQLState class 28: invalid authorization (MySQL reports 28000 for a wrong username or password). */

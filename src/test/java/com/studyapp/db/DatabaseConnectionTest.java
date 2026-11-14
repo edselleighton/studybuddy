@@ -1,6 +1,9 @@
 package com.studyapp.db;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.ConnectException;
 import java.sql.SQLException;
@@ -62,5 +65,35 @@ class DatabaseConnectionTest {
                 DatabaseConnection.classify(new SQLException("Too many connections", "08004", 1040)));
         assertEquals(ConnectionStatus.UNREACHABLE,
                 DatabaseConnection.classify(new SQLException("Access denied to database", "42000", 1044)));
+    }
+
+    @Test
+    void urlsPointAtTheLocalServerWithAConnectTimeout() {
+        assertEquals("localhost:3306", DatabaseConnection.serverAddress());
+        for (String url : new String[] {DatabaseConnection.BASE_URL, DatabaseConnection.DB_URL}) {
+            assertTrue(url.startsWith("jdbc:mysql://localhost:3306/"), url);
+            assertTrue(url.contains("connectTimeout=5000"), url);
+        }
+        assertTrue(DatabaseConnection.DB_URL.contains("/study_assistant?"));
+    }
+
+    @Test
+    void urlsDoNotEnableRiskyOptions() {
+        for (String url : new String[] {DatabaseConnection.BASE_URL, DatabaseConnection.DB_URL}) {
+            assertFalse(url.contains("allowMultiQueries"), url);
+            assertFalse(url.contains("allowPublicKeyRetrieval"), url);
+            assertFalse(url.contains("useSSL=false"), url);
+            assertFalse(url.contains("sslMode=DISABLED"), url);
+        }
+    }
+
+    @Test
+    void clearCredentialsForgetsTheSessionUser() {
+        DatabaseConnection.setCredentials("someone", "secret");
+        assertEquals("someone", DatabaseConnection.currentUser());
+
+        DatabaseConnection.clearCredentials();
+
+        assertNull(DatabaseConnection.currentUser());
     }
 }

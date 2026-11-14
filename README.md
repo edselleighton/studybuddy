@@ -133,10 +133,9 @@ If the database already exists (you used the app as `root` before), the `studybu
 - If the MySQL server cannot be reached, the app says so and shows the login screen. The saved credentials are kept, so the next launch signs in again once the server is running.
 - If the server rejects the saved credentials (for example after a password change), they are removed and you sign in again.
 - If the saved sign-in cannot be read (for example its key file was deleted), it is removed and you sign in again.
-- To remove saved credentials:
-    ```powershell
-    reg delete HKCU\Software\JavaSoft\Prefs\com\studyapp /f
-    ```
+- To remove the saved sign-in or switch to another MySQL user, click **Sign Out** in the sidebar. It deletes the saved sign-in and its key and returns to the login screen.
+
+**Signing in as `root`:** the app works, but it shows an amber warning on the login card and in the sidebar, because `root` can change everything on the MySQL server. Use the limited `studybuddy` user instead (see [Recommended: a dedicated MySQL user](#recommended-a-dedicated-mysql-user)).
 
 #### How the sign-in is saved
 

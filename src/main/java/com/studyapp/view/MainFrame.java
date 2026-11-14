@@ -4,6 +4,7 @@ import com.studyapp.util.UiScale;
 
 import java.util.function.Consumer;
 
+import com.studyapp.Main;
 import com.studyapp.controller.MainController;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
@@ -22,6 +23,8 @@ import javafx.stage.Window;
 public class MainFrame {
 
     private static final String PRIMARY_BLUE = "#2a548f";
+    /** Dark amber, readable on the white sidebar. */
+    private static final String WARNING_AMBER = "#b45309";
     private static final String BORDER_STYLE = "-fx-border-color: " + PRIMARY_BLUE + "; -fx-border-radius: 10; -fx-background-radius: 10; -fx-background-color: white;";
     private static final String ACTIVE_STYLE = "-fx-background-color: #e6eaf5; -fx-text-fill: black; -fx-border-color: " + PRIMARY_BLUE + "; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 14 18; -fx-cursor: hand;";
     private static final String INACTIVE_STYLE = "-fx-background-color: white; -fx-text-fill: black; -fx-border-color: " + PRIMARY_BLUE + "; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 14 18; -fx-cursor: hand;";
@@ -36,81 +39,8 @@ public class MainFrame {
 
     public static void show(Stage stage, MainController mc) {
         BorderPane mainLayout = new BorderPane();
-        mainLayout.setStyle("-fx-background-color: #f8fafc;");
-
-        VBox sidebar = new VBox(18);
-        sidebar.setPadding(UiScale.insets(20, 24, 20, 24));
-        sidebar.setPrefWidth(UiScale.size(290));
-        sidebar.setMinWidth(UiScale.size(290));
-        sidebar.setMaxWidth(UiScale.size(290));
-        sidebar.setStyle("-fx-background-color: transparent;");
-
-        Label appTitleLabel = new Label("Study Assistant\nApplication");
-        appTitleLabel.setFont(UiScale.titleFont(38));
-        appTitleLabel.setWrapText(true);
-        appTitleLabel.setMaxWidth(UiScale.size(242));
-        appTitleLabel.setTextFill(Color.web(PRIMARY_BLUE));
-        VBox.setMargin(appTitleLabel, new Insets(0, 0, 10, 12));
-
-        VBox buttonBox = new VBox(18);
-        buttonBox.setPadding(UiScale.insets(24));
-        buttonBox.setStyle(BORDER_STYLE);
-        VBox.setVgrow(buttonBox, Priority.ALWAYS);
-
-        dashBtn = createNavButton("Dashboard");
-        decksBtn = createNavButton("My Decks");
-        cardsBtn = createNavButton("All Cards");
-
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-
-        Button exitBtn = new Button("EXIT");
-        exitBtn.setMaxWidth(Double.MAX_VALUE);
-        exitBtn.setPrefHeight(UiScale.size(56));
-        exitBtn.setFont(UiScale.buttonFont(20));
-        String exitDefault = "-fx-background-color: #ff9999; -fx-text-fill: black; -fx-border-color: " + PRIMARY_BLUE + "; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 14 18; -fx-cursor: hand;";
-        String exitHover = "-fx-background-color: #ff6666; -fx-text-fill: white; -fx-border-color: " + PRIMARY_BLUE + "; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 14 18; -fx-cursor: hand;";
-        exitBtn.setStyle(exitDefault);
-        exitBtn.setOnMouseEntered(e -> exitBtn.setStyle(exitHover));
-        exitBtn.setOnMouseExited(e -> exitBtn.setStyle(exitDefault));
-        exitBtn.setOnAction(e -> handleExit(mainLayout, mc));
-
-        buttonBox.getChildren().addAll(dashBtn, decksBtn, cardsBtn, spacer, exitBtn);
-        sidebar.getChildren().addAll(appTitleLabel, buttonBox);
-
-        dashBtn.setOnAction(e -> {
-            setActiveButton(dashBtn);
-            mainLayout.setCenter(DashboardPanel.create(mainLayout, mc));
-        });
-
-        decksBtn.setOnAction(e -> {
-            setActiveButton(decksBtn);
-            mainLayout.setCenter(MyDeckPanel.create(mainLayout, mc));
-        });
-
-        cardsBtn.setOnAction(e -> {
-            setActiveButton(cardsBtn);
-            mainLayout.setCenter(AllCardsPanel.create(mainLayout, mc));
-        });
-
-        mainLayout.setLeft(sidebar);
-        mainLayout.setCenter(DashboardPanel.create(mainLayout, mc));
-        setActiveButton(dashBtn);
-
-        Scene existingScene = stage.getScene();
-        if (existingScene == null) {
-            stage.setScene(new Scene(mainLayout, 1024, 768));
-        } else {
-            existingScene.setRoot(mainLayout);
-        }
-        stage.setOnCloseRequest(event -> {
-            if (stage.getScene().getRoot() == mainLayout) {
-                event.consume();
-                handleExit(mainLayout, mc);
-            }
-        });
-        stage.show();
-        stage.setMaximized(true);
+        buildInto(mainLayout, mc);
+        showPrebuilt(stage, mainLayout, mc);
     }
 
     public static void showPrebuilt(Stage stage, BorderPane mainLayout, MainController mc) {
@@ -170,7 +100,11 @@ public class MainFrame {
         exitBtn.setOnMouseExited(e -> exitBtn.setStyle(exitDefault));
         exitBtn.setOnAction(e -> handleExit(mainLayout, mc));
 
-        buttonBox.getChildren().addAll(dashBtn, decksBtn, cardsBtn, spacer, exitBtn);
+        Label signedInLabel = createSignedInLabel(mc.getSignedInUsername());
+        Button signOutBtn = createNavButton("Sign Out");
+        signOutBtn.setOnAction(e -> handleSignOut(mainLayout, mc));
+
+        buttonBox.getChildren().addAll(dashBtn, decksBtn, cardsBtn, spacer, signedInLabel, signOutBtn, exitBtn);
         sidebar.getChildren().addAll(appTitleLabel, buttonBox);
 
         dashBtn.setOnAction(e -> {
@@ -219,8 +153,31 @@ public class MainFrame {
         active.setStyle(ACTIVE_STYLE);
     }
 
+    /** Who is signed in. Amber with a short warning for the MySQL administrator account. */
+    private static Label createSignedInLabel(String username) {
+        boolean root = MainController.isRootUser(username);
+        String name = (username == null || username.isBlank()) ? "unknown" : username.trim();
+        Label label = new Label(root
+                ? "Signed in as " + name + " (administrator). A limited 'studybuddy' user is safer."
+                : "Signed in as " + name);
+        label.setFont(UiScale.bodyFont(13));
+        label.setWrapText(true);
+        label.setMaxWidth(Double.MAX_VALUE);
+        label.setMinHeight(Region.USE_PREF_SIZE);
+        label.setTextFill(Color.web(root ? WARNING_AMBER : PRIMARY_BLUE));
+        return label;
+    }
+
     private static void handleExit(BorderPane mainLayout, MainController mc) {
         ExitPanel.show(mainLayout, mc);
+    }
+
+    private static void handleSignOut(BorderPane mainLayout, MainController mc) {
+        ExitPanel.showSignOut(mainLayout, mc, () -> {
+            Stage stage = (Stage) mainLayout.getScene().getWindow();
+            mc.signOut();
+            Main.showLogin(stage, null);
+        });
     }
 
     public static void showErrorDialog(String message) {

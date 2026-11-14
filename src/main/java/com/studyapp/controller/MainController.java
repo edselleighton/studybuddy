@@ -51,7 +51,7 @@ public class MainController {
     static final String MSG_BAD_CREDENTIALS =
             "Incorrect MySQL username or password.";
     static final String MSG_UNREACHABLE =
-            "Cannot reach the MySQL server on localhost:3306. "
+            "Cannot reach the MySQL server on " + DatabaseConnection.serverAddress() + ". "
                     + "Check that MySQL is running, then try again.";
     static final String MSG_SAVED_CREDENTIALS_REJECTED =
             "The saved MySQL username or password is no longer accepted. Please sign in again.";
@@ -108,6 +108,37 @@ public class MainController {
         if (!CredentialHandler.save(username, password)) {
             LOG.warning("Signed in, but the sign-in could not be saved; it will be asked for again next time.");
         }
+    }
+
+    /**
+     * Signs out: removes the saved login and its key, forgets the session
+     * login and drops everything held in memory, including unsaved changes.
+     * Save first if the changes should be kept.
+     */
+    public void signOut() {
+        CredentialHandler.clear();
+        DatabaseConnection.clearCredentials();
+        resetSession();
+    }
+
+    /** Starts from empty controllers, so nothing leaks into the next sign-in. */
+    void resetSession() {
+        deckController = new DeckController(this);
+        flashcardController = new FlashcardController(this);
+        studyController = new StudyController(this);
+        reviewController = new ReviewController(this);
+        saveService = new SaveService();
+        autoLoginMessage = null;
+    }
+
+    /** The MySQL user of the current session, or {@code null} when signed out. */
+    public String getSignedInUsername() {
+        return DatabaseConnection.currentUser();
+    }
+
+    /** True for the MySQL administrator account, which the app warns about but never blocks. */
+    public static boolean isRootUser(String username) {
+        return username != null && username.trim().equalsIgnoreCase("root");
     }
 
     static String loginFailureMessage(ConnectionStatus status) {

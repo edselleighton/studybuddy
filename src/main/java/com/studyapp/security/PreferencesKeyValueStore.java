@@ -25,6 +25,14 @@ public final class PreferencesKeyValueStore implements KeyValueStore {
 
     @Override
     public String get(String key) {
+        // Reading must not create the node, so that nothing is left behind after sign-out.
+        try {
+            if (!Preferences.userRoot().nodeExists(NODE_PATH)) {
+                return null;
+            }
+        } catch (BackingStoreException e) {
+            LOG.log(Level.WARNING, "Preferences could not be checked: " + e.getClass().getName());
+        }
         return node().get(key, null);
     }
 
@@ -37,6 +45,13 @@ public final class PreferencesKeyValueStore implements KeyValueStore {
 
     @Override
     public void remove(String key) {
+        try {
+            if (!Preferences.userRoot().nodeExists(NODE_PATH)) {
+                return;
+            }
+        } catch (BackingStoreException e) {
+            LOG.log(Level.WARNING, "Preferences could not be checked: " + e.getClass().getName());
+        }
         Preferences node = node();
         node.remove(key);
         flush(node);
