@@ -1,5 +1,9 @@
 package com.studyapp.dao.impl;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import com.studyapp.util.AppLog;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -14,6 +18,7 @@ import com.studyapp.model.ObjectFactory;
 import com.studyapp.model.StudySession;
 
 public class StudySessionDAOImpl implements StudySessionDAO{
+    private static final Logger LOG = AppLog.get(StudySessionDAOImpl.class);
     @Override
     public void insert(StudySession studySession) throws SQLException{
         try(Connection conn = DatabaseConnection.getConnection()) {
@@ -60,7 +65,7 @@ public class StudySessionDAOImpl implements StudySessionDAO{
                         if(rs.next()) return new ObjectFactory().createStudySession(rs);
                     }
         }catch (SQLException e){
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A study session query failed", e);
         }
         return null;
     }
@@ -76,7 +81,7 @@ public class StudySessionDAOImpl implements StudySessionDAO{
                 allSessions.add(new ObjectFactory().createStudySession(rs));
             }
         }catch (SQLException e){
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A study session query failed", e);
         }
         return allSessions;
     }
@@ -89,7 +94,7 @@ public class StudySessionDAOImpl implements StudySessionDAO{
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt("max_id");
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A study session query failed", e);
         }
         return 999;
     }

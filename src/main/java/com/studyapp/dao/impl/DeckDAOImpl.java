@@ -1,5 +1,9 @@
 package com.studyapp.dao.impl;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import com.studyapp.util.AppLog;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,6 +17,7 @@ import com.studyapp.model.Deck;
 import com.studyapp.model.ObjectFactory;
 
 public class DeckDAOImpl implements DeckDAO{
+    private static final Logger LOG = AppLog.get(DeckDAOImpl.class);
     @Override
     public void insert(Deck deck) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection()) {
@@ -77,7 +82,7 @@ public class DeckDAOImpl implements DeckDAO{
                 if (rs.next()) return new ObjectFactory().createNewDeck(rs);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A deck query failed", e);
         }
         return null;
     }
@@ -93,7 +98,7 @@ public class DeckDAOImpl implements DeckDAO{
                 allDecks.add(new ObjectFactory().createNewDeck(rs));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A deck query failed", e);
         }
         return allDecks;
     }
@@ -106,7 +111,7 @@ public class DeckDAOImpl implements DeckDAO{
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt("max_id");
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A deck query failed", e);
         }
         return 999;
     }

@@ -1,5 +1,8 @@
 package com.studyapp.service;
 
+import java.io.BufferedReader;
+import java.nio.charset.StandardCharsets;
+
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
@@ -34,7 +37,7 @@ public class JsonImportExportService {
                     card.getAnswer(),
                     card.getDifficulty()));
         }
-        try (FileWriter writer = new FileWriter(file)) {
+        try (FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8)) {
             GSON.toJson(cardJsonList, writer);
         } catch (IOException e) {
             throw new CustomException("Failed to write export file: " + e.getMessage());
@@ -63,7 +66,10 @@ public class JsonImportExportService {
         String description = null;
         String exportedAt = null;
 
-        try (FileReader reader = new FileReader(file)) {
+        ImportLimits.requireWithinLimit(file);
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
+            skipByteOrderMark(reader);
             JsonElement root = JsonParser.parseReader(reader);
 
             JsonElement cardsElement;
@@ -99,6 +105,14 @@ public class JsonImportExportService {
             throw new CustomException("Could not read file: " + e.getMessage());
         }
         return new ImportPreview(result, deckName, description, exportedAt);
+    }
+
+    /** Some editors start a UTF-8 file with a byte order mark, which is not valid JSON. */
+    private static void skipByteOrderMark(BufferedReader reader) throws IOException {
+        reader.mark(1);
+        if (reader.read() != '\uFEFF') {
+            reader.reset();
+        }
     }
 
     private String getOptionalString(JsonObject object, String fieldName) {

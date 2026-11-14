@@ -1,5 +1,7 @@
 package com.studyapp;
 
+import com.studyapp.util.AppLog;
+
 import com.studyapp.controller.MainController;
 import com.studyapp.view.MainFrame;
 import com.studyapp.view.SetupPanel;
@@ -52,6 +54,7 @@ public class Main extends Application {
         // Optional CLI fallback:
         // new CLIView(new MainController()).start();
 
+        AppLog.init();
         Application.launch(args);
     }
 }

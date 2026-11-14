@@ -1,5 +1,9 @@
 package com.studyapp.model;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import com.studyapp.util.AppLog;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -10,6 +14,7 @@ import com.studyapp.dao.impl.StudySessionDAOImpl;
 
 //A HELPER CLASS FOR CREATING NEW OBJECT INSTANCES
 public class ObjectFactory {
+    private static final Logger LOG = AppLog.get(ObjectFactory.class);
 
     //HELPER METHOD FOR CREATING A NEW DECK OBJECT
     public Deck createNewDeck(ResultSet rs){
@@ -28,7 +33,7 @@ public class ObjectFactory {
             
             return deck;
         }catch(SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A database row could not be read", e);
         }
             return null;
     }
@@ -52,7 +57,7 @@ public class ObjectFactory {
             
             return card;
         }catch(SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A database row could not be read", e);
         }
         return null;
     }
@@ -81,7 +86,7 @@ public class ObjectFactory {
             return studySession;
 
         }catch(SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A database row could not be read", e);
         }
         return null;
     }
@@ -105,7 +110,7 @@ public class ObjectFactory {
 
             return cardReview;
         }catch(SQLException e){
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A database row could not be read", e);
         }
         return null;
     }

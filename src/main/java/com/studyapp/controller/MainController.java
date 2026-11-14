@@ -1,5 +1,7 @@
 package com.studyapp.controller;
 
+import java.util.logging.Level;
+
 import java.io.File;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -294,7 +296,7 @@ public class MainController {
                     try {
                         return findDeck(session.getDeckID());
                     } catch (Exception e) {
-                        System.err.println("Could not find deck: " + e.getMessage());
+                        LOG.fine("A recent session points at a deck that no longer exists");
                         return null;
                     }
                 })
@@ -321,13 +323,14 @@ public class MainController {
             studyController.loadStudySessions();
             reviewController.loadCardReviews();
         }catch(Exception e){
-            throw new CustomException("Failed to Load Data");
+            LOG.log(Level.SEVERE, "Loading the data failed", e);
+            throw new CustomException("Failed to Load Data", e);
         }
     }
 
     public void saveChanges() throws CustomException{
         saveService.saveAll(deckController, flashcardController, studyController, reviewController);
-        System.out.println("Changes Saved to Database.");
+        LOG.info("Changes saved to the database");
     }
 
     public boolean hasUnsavedChanges() {

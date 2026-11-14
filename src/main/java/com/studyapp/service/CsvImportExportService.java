@@ -51,6 +51,7 @@ public class CsvImportExportService {
      * Throws CustomException for unmatched quotes or unreadable files.
      */
     private List<List<String>> parseCsv(File file) throws CustomException {
+        ImportLimits.requireWithinLimit(file);
         try {
             String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
 

@@ -1,5 +1,9 @@
 package com.studyapp.db;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import com.studyapp.util.AppLog;
+
 import com.studyapp.controller.CustomException;
 
 import java.io.BufferedReader;
@@ -24,6 +28,14 @@ public class DatabaseConnection {
     static final String DB_URL    = "jdbc:mysql://" + HOST + ":" + PORT + "/" + DB_NAME + URL_OPTIONS;
     private static final String SCHEMA_SCRIPT = "/db/StudyAssistantSchema.sql";
     private static final String SAMPLE_DATA_SCRIPT = "/db/SampleData.sql";
+
+    /** Shown to the user; the technical cause goes to the log. */
+    public static final String MSG_INIT_FAILED =
+            "The database could not be set up. Check that your MySQL user may create and change the "
+                    + DB_NAME + " database, then try again. Details are in the log folder "
+                    + AppLog.LOG_FOLDER_HINT + ".";
+
+    private static final Logger LOG = AppLog.get(DatabaseConnection.class);
 
     private static String USER;
     private static String PASS;
@@ -83,7 +95,7 @@ public class DatabaseConnection {
     }
 
     public static void initializeDatabase() throws CustomException {
-        System.out.println("\n------ INITIALIZING DATABASE -----------\n");
+        LOG.info("Initialising the database");
 
         try (Connection conn = DriverManager.getConnection(BASE_URL, USER, PASS)) {
             boolean databaseExisted = databaseExists(conn, DB_NAME);
@@ -93,8 +105,8 @@ public class DatabaseConnection {
                 executeSqlScript(conn, SAMPLE_DATA_SCRIPT);
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            throw new CustomException("Error initializing database: " + e.getMessage());
+            LOG.log(Level.SEVERE, "The database could not be initialised", e);
+            throw new CustomException(MSG_INIT_FAILED, e);
         }
     }
 
@@ -120,34 +132,8 @@ public class DatabaseConnection {
 
         try (Statement stmt = conn.createStatement();
              BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            StringBuilder statementBuilder = new StringBuilder();
-            String currentDelimiter = ";";
-            String line;
-
-            while ((line = reader.readLine()) != null) {
-                String trimmedLine = line.trim();
-
-                if (trimmedLine.isEmpty() || trimmedLine.startsWith("--") || trimmedLine.startsWith("#")) {
-                    continue;
-                }
-
-                if (trimmedLine.toUpperCase().startsWith("DELIMITER")) {
-                    currentDelimiter = trimmedLine.substring(9).trim();
-                    continue;
-                }
-
-                statementBuilder.append(line).append("\n");
-
-                if (trimmedLine.endsWith(currentDelimiter)) {
-                    String sql = statementBuilder.toString()
-                            .replace(currentDelimiter, "")
-                            .trim();
-
-                    if (!sql.isEmpty()) {
-                        stmt.execute(sql);
-                    }
-                    statementBuilder.setLength(0);
-                }
+            for (String sql : SqlScriptSplitter.split(reader)) {
+                stmt.execute(sql);
             }
         }
     }

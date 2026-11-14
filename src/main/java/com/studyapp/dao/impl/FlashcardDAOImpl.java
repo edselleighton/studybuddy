@@ -1,5 +1,9 @@
 package com.studyapp.dao.impl;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import com.studyapp.util.AppLog;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,6 +17,7 @@ import com.studyapp.model.Flashcard;
 import com.studyapp.model.ObjectFactory;
 
 public class FlashcardDAOImpl implements FlashcardDAO{
+    private static final Logger LOG = AppLog.get(FlashcardDAOImpl.class);
     @Override
     public void insert(Flashcard flashcard) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection()) {
@@ -79,7 +84,7 @@ public class FlashcardDAOImpl implements FlashcardDAO{
                 if (rs.next()) return new ObjectFactory().createNewCard(rs);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A flashcard query failed", e);
         }
         return null;
     }
@@ -95,7 +100,7 @@ public class FlashcardDAOImpl implements FlashcardDAO{
                 allCards.add(new ObjectFactory().createNewCard(rs));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A flashcard query failed", e);
         }
         return allCards;
     }
@@ -108,7 +113,7 @@ public class FlashcardDAOImpl implements FlashcardDAO{
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt("max_id");
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "A flashcard query failed", e);
         }
         return 999;
     }

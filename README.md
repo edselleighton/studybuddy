@@ -145,6 +145,10 @@ If the database already exists (you used the app as `root` before), the `studybu
 - **What this protects against:** someone reading your password from a registry export, a screenshot, or a backup that contains only one of the two places.
 - **What it does not protect against:** any program running under your Windows account, or an administrator of the PC. Both the key and the encrypted sign-in are readable by your account. Use the limited `studybuddy` MySQL user so that a leaked sign-in can only reach the Study Assistant database.
 
+#### Log files
+
+When something fails, the app shows a short message and writes the technical details to a log file in `%APPDATA%\StudyAssistant\logs` (`study-assistant-0.log` is the newest; up to three files of 1 MB are kept). The log never contains your password. It can contain your MySQL username, the server name, file paths and error messages from MySQL, and those messages sometimes quote deck or card text. Read it through before you share it with anyone.
+
 ---
 
 ### 2. Dashboard
