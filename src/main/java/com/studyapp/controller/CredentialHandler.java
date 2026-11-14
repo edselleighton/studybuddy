@@ -2,51 +2,63 @@ package com.studyapp.controller;
 
 import com.studyapp.db.ConnectionStatus;
 import com.studyapp.db.DatabaseConnection;
-import java.util.prefs.Preferences;
+import com.studyapp.security.CredentialStore;
+import com.studyapp.security.KeyFile;
+import com.studyapp.security.LoadResult;
+import com.studyapp.security.PreferencesKeyValueStore;
+import com.studyapp.security.SavedLogin;
+import com.studyapp.util.AppPaths;
 
+/**
+ * The saved MySQL login of this Windows user. The login is stored
+ * encrypted; see {@link CredentialStore} for what that does and does not
+ * protect against.
+ */
 public class CredentialHandler {
-    private static final Preferences prefs = Preferences.userRoot().node("com/studyapp");
 
-    public static void save(String username, String password) {
-        prefs.put("username", username);
-        prefs.put("password", password);
+    /** Created on first use, so that loading this class touches neither the registry nor the disk. */
+    private static CredentialStore store;
+
+    private static synchronized CredentialStore store() {
+        if (store == null) {
+            store = new CredentialStore(new PreferencesKeyValueStore(), new KeyFile(AppPaths.dataDir()));
+        }
+        return store;
     }
 
-    public static String getUsername() {
-        return prefs.get("username", "");
+    /** Replaces the store. For tests only. */
+    static synchronized void useStore(CredentialStore replacement) {
+        store = replacement;
     }
 
-    public static String getPassword() {
-        return prefs.get("password", "");
+    /** Saves the login encrypted. Returns false if it could not be saved. */
+    public static boolean save(String username, String password) {
+        return store().save(username, password);
     }
 
+    /** Reads the saved login, converting a plain-text one from version 1. */
+    public static LoadResult load() {
+        return store().load();
+    }
+
+    /** Removes the saved login and its key. */
     public static void clear() {
-        prefs.remove("username");
-        prefs.remove("password");
-    }
-
-    public static boolean hasSavedCredentials() {
-        return !getUsername().isEmpty() && !getPassword().isEmpty();
+        store().clear();
     }
 
     /**
-     * Checks the saved credentials against the server. They are cleared only
-     * when the server rejects them; if the server cannot be reached they are
-     * kept, so auto-login works again once the server is back.
-     * Call only when {@link #hasSavedCredentials()} is true.
+     * Checks a saved login against the server. It is cleared only when the
+     * server rejects it; if the server cannot be reached it is kept, so
+     * auto-login works again once the server is back.
      */
-    public static ConnectionStatus validateCredentials() {
-        ConnectionStatus status = DatabaseConnection.checkConnection(getUsername(), getPassword());
-        applyValidationResult(status, getUsername(), getPassword());
-        return status;
-    }
-
-    private static void applyValidationResult(ConnectionStatus status, String username, String password) {
+    public static ConnectionStatus validate(SavedLogin login) {
+        ConnectionStatus status = DatabaseConnection.checkConnection(login.username(), login.password());
         if (status == ConnectionStatus.OK) {
-            DatabaseConnection.setCredentials(username, password);
+            DatabaseConnection.setCredentials(login.username(), login.password());
         } else if (shouldClearSavedCredentials(status)) {
             clear();
         }
+        return status;
     }
 
     static boolean shouldClearSavedCredentials(ConnectionStatus status) {

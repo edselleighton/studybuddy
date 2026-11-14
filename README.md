@@ -82,7 +82,7 @@ Study Assistant is a JavaFX desktop application for creating and managing flashc
    .\mvnw.cmd javafx:run
    ```
 
-   On the first launch, a login screen will appear. Enter your MySQL username and password. The app will automatically create the database, tables, and sample data. Credentials are stored via the Java Preferences API and used for auto-login on future launches.
+   On the first launch, a login screen will appear. Enter your MySQL username and password. The app will automatically create the database, tables, and sample data. Your sign-in is saved encrypted and used for auto-login on future launches (see [How the sign-in is saved](#how-the-sign-in-is-saved)).
 
 ### Recommended: a dedicated MySQL user
 
@@ -132,10 +132,19 @@ If the database already exists (you used the app as `root` before), the `studybu
 - If valid credentials are already saved, the app skips the login screen and opens directly via the splash screen.
 - If the MySQL server cannot be reached, the app says so and shows the login screen. The saved credentials are kept, so the next launch signs in again once the server is running.
 - If the server rejects the saved credentials (for example after a password change), they are removed and you sign in again.
+- If the saved sign-in cannot be read (for example its key file was deleted), it is removed and you sign in again.
 - To remove saved credentials:
     ```powershell
     reg delete HKCU\Software\JavaSoft\Prefs\com\studyapp /f
     ```
+
+#### How the sign-in is saved
+
+- The MySQL username and password are encrypted together with AES-256-GCM and stored in the Java Preferences of your Windows account (`HKCU\Software\JavaSoft\Prefs\com\studyapp`, value `credentials`).
+- The encryption key is a random key in a separate file: `%APPDATA%\StudyAssistant\credential.key`.
+- A plain-text sign-in saved by version 1 is converted the first time version 2 starts, and the plain text is removed.
+- **What this protects against:** someone reading your password from a registry export, a screenshot, or a backup that contains only one of the two places.
+- **What it does not protect against:** any program running under your Windows account, or an administrator of the PC. Both the key and the encrypted sign-in are readable by your account. Use the limited `studybuddy` MySQL user so that a leaked sign-in can only reach the Study Assistant database.
 
 ---
 

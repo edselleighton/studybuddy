@@ -7,10 +7,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 import com.studyapp.db.ConnectionStatus;
 import com.studyapp.db.DatabaseConnection;
+import com.studyapp.security.LoadResult;
 import com.studyapp.model.CardReview;
 import com.studyapp.model.Deck;
 import com.studyapp.model.Flashcard;
@@ -55,14 +57,23 @@ public class MainController {
             "The saved MySQL username or password is no longer accepted. Please sign in again.";
     static final String MSG_UNREACHABLE_AT_STARTUP =
             MSG_UNREACHABLE + " Your saved sign-in details were kept.";
+    static final String MSG_SAVED_LOGIN_UNREADABLE =
+            "Your saved sign-in could not be read. Please sign in again.";
+
+    private static final Logger LOG = Logger.getLogger(MainController.class.getName());
 
     private String autoLoginMessage;
 
     public boolean tryAutoLogin() {
         autoLoginMessage = null;
-        if (!CredentialHandler.hasSavedCredentials()) return false;
+        LoadResult saved = CredentialHandler.load();
+        if (saved.status() == LoadResult.Status.UNREADABLE) {
+            autoLoginMessage = MSG_SAVED_LOGIN_UNREADABLE;
+            return false;
+        }
+        if (!saved.hasLogin()) return false;
 
-        ConnectionStatus status = CredentialHandler.validateCredentials();
+        ConnectionStatus status = CredentialHandler.validate(saved.login());
         if (status != ConnectionStatus.OK) {
             autoLoginMessage = autoLoginFailureMessage(status);
             return false;
@@ -90,10 +101,13 @@ public class MainController {
         if (status != ConnectionStatus.OK) {
             throw new CustomException(loginFailureMessage(status));
         }
-        CredentialHandler.save(username, password);
         DatabaseConnection.setCredentials(username, password);
         DatabaseConnection.initializeDatabase();
         loadData();
+        // Saved last, so a login that cannot open the app is never remembered.
+        if (!CredentialHandler.save(username, password)) {
+            LOG.warning("Signed in, but the sign-in could not be saved; it will be asked for again next time.");
+        }
     }
 
     static String loginFailureMessage(ConnectionStatus status) {

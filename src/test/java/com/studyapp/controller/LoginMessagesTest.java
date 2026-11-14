@@ -42,6 +42,14 @@ class LoginMessagesTest {
     }
 
     @Test
+    void unreadableSavedLoginHasItsOwnMessage() {
+        String message = MainController.MSG_SAVED_LOGIN_UNREADABLE;
+        assertNotEquals(MainController.MSG_SAVED_CREDENTIALS_REJECTED, message);
+        assertNotEquals(MainController.MSG_UNREACHABLE_AT_STARTUP, message);
+        assertTrue(message.toLowerCase().contains("sign in again"));
+    }
+
+    @Test
     void savedCredentialsAreClearedOnlyWhenRejected() {
         assertTrue(CredentialHandler.shouldClearSavedCredentials(ConnectionStatus.BAD_CREDENTIALS));
         assertFalse(CredentialHandler.shouldClearSavedCredentials(ConnectionStatus.UNREACHABLE));
