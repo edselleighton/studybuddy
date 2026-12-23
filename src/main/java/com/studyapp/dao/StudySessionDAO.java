@@ -12,9 +12,9 @@ public interface StudySessionDAO {
     public void insert(Connection conn, StudySession studySession) throws SQLException;
     public void updateEnd(int sessionID, LocalDateTime endedAt) throws SQLException;
     public void updateEnd(Connection conn, int sessionID, LocalDateTime endedAt) throws SQLException;
-    public StudySession findByID(int sessionID);
-    public List<StudySession> getAllSessions();
-    public int getLastID();
+    public StudySession findByID(int sessionID) throws SQLException;
+    public List<StudySession> getAllSessions() throws SQLException;
+    public int getLastID() throws SQLException;
     public void delete(int sessionID) throws SQLException;
     public void delete(Connection conn, int sessionID) throws SQLException;
 }

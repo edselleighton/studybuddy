@@ -1,9 +1,5 @@
 package com.studyapp.dao.impl;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import com.studyapp.util.AppLog;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,7 +13,6 @@ import com.studyapp.model.Deck;
 import com.studyapp.model.ObjectFactory;
 
 public class DeckDAOImpl implements DeckDAO{
-    private static final Logger LOG = AppLog.get(DeckDAOImpl.class);
     @Override
     public void insert(Deck deck) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection()) {
@@ -73,7 +68,7 @@ public class DeckDAOImpl implements DeckDAO{
     }
 
     @Override
-    public Deck findByID(int deckID) {
+    public Deck findByID(int deckID) throws SQLException {
         String sql = "SELECT * FROM deck WHERE deck_id=?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -81,14 +76,12 @@ public class DeckDAOImpl implements DeckDAO{
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return new ObjectFactory().createNewDeck(rs);
             }
-        } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A deck query failed", e);
         }
         return null;
     }
 
     @Override
-    public List<Deck> getAllDecks(){
+    public List<Deck> getAllDecks() throws SQLException {
         List<Deck> allDecks = new ArrayList<>();
         String sql = "SELECT * FROM deck";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -97,21 +90,17 @@ public class DeckDAOImpl implements DeckDAO{
             while(rs.next()){
                 allDecks.add(new ObjectFactory().createNewDeck(rs));
             }
-        } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A deck query failed", e);
         }
         return allDecks;
     }
 
     @Override
-    public int getLastID(){
+    public int getLastID() throws SQLException {
         String sql = "SELECT MAX(deck_id) as max_id FROM deck";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt("max_id");
-        } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A deck query failed", e);
         }
         return 999;
     }

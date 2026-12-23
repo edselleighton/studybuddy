@@ -1,5 +1,6 @@
 package com.studyapp.controller;
 
+import com.studyapp.dao.DeckDAO;
 import com.studyapp.dao.impl.DeckDAOImpl;
 import com.studyapp.model.Deck;
 import com.studyapp.model.Flashcard;
@@ -11,12 +12,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class DeckController {
     MainController mc;
 
-    private DeckDAOImpl deckDaoImpl = new DeckDAOImpl();
+    private DeckDAO deckDaoImpl = new DeckDAOImpl();
     private List<Deck> decks = new ArrayList<>();
 
     private List<Deck> addedDecks    = new ArrayList<>();
@@ -25,8 +27,48 @@ public class DeckController {
 
     private int lastDeckID = 999;
 
+    static final String MSG_NAME_EXISTS = "Deck name already exists.";
+    /** Shown when the database refuses a deck name that the check in memory let through. */
+    public static final String MSG_NAME_EXISTS_IN_DATABASE =
+            "A deck with the same name already exists. Deck names ignore upper and lower case "
+                    + "and accents. Rename the new or renamed deck, then save again.";
+
+    /** MySQL error number for a duplicate value in a unique key. */
+    private static final int MYSQL_DUPLICATE_ENTRY = 1062;
+    private static final String DECK_NAME_KEY = "uq_deck_name";
+
     public DeckController(MainController mc){
         this.mc = mc;
+    }
+
+    /** For tests: uses the given DAO instead of the database. */
+    DeckController(MainController mc, DeckDAO deckDao){
+        this.mc = mc;
+        this.deckDaoImpl = deckDao;
+    }
+
+    /**
+     * True when a save failed because MySQL found the deck name already in
+     * use (error 1062 on the unique key of the deck name).
+     */
+    public static boolean isDuplicateDeckName(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql
+                    && sql.getErrorCode() == MYSQL_DUPLICATE_ENTRY
+                    && sql.getMessage() != null
+                    && sql.getMessage().contains(DECK_NAME_KEY)) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    /** Deck names are compared the way the user reads them: without outer spaces or case. */
+    static String normalizedName(String name) {
+        return name.trim().toLowerCase(Locale.ROOT);
     }
 
     public Deck createDeck(String deckName, String description) throws CustomException{
@@ -104,10 +146,12 @@ public class DeckController {
 
     public void loadDecks() throws CustomException{
         try{
-            decks = deckDaoImpl.getAllDecks();
-            lastDeckID = deckDaoImpl.getLastID() + 1;
-        }catch(Exception e){
-            throw new CustomException("Failed to Load Decks");
+            List<Deck> loaded = deckDaoImpl.getAllDecks();
+            int nextID = deckDaoImpl.getLastID() + 1;
+            decks = loaded;
+            lastDeckID = nextID;
+        }catch(SQLException e){
+            throw new CustomException("Failed to Load Decks", e);
         }
     }
 
@@ -173,11 +217,6 @@ public class DeckController {
         if(decks.stream().anyMatch(i -> (i.getDeckID() == deck.getDeckID()) && i != deck)){
             throw new CustomException("Deck ID already exists.");
         }
-        //VALIDATE NAME UNIQUENESS
-        if(decks.stream().anyMatch(i -> (i.getName().equals(deck.getName()) && i != deck))){
-            throw new CustomException("Deck name already exists.");
-        }
-
         //VALIDATE NAME NOT NULL
         if(deck.getName() == null || deck.getName().trim().isEmpty()){
             throw new CustomException("Name cannot be empty.");
@@ -185,6 +224,14 @@ public class DeckController {
         //VALIDATE NAME < 100
         if(deck.getName().length() > 100){
             throw new CustomException("Name cannot exceed 100 characters.");
+        }
+        //VALIDATE NAME UNIQUENESS: MySQL ignores case and trailing spaces in the unique key
+        String name = normalizedName(deck.getName());
+        if(decks.stream().anyMatch(i -> i != deck
+                && i.getDeckID() != deck.getDeckID()
+                && i.getName() != null
+                && normalizedName(i.getName()).equals(name))){
+            throw new CustomException(MSG_NAME_EXISTS);
         }
         //VALIDATE DATE IF NOT NULL
         if(deck.getCreatedAt() == null){

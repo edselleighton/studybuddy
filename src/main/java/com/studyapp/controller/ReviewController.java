@@ -6,6 +6,7 @@ import com.studyapp.model.Flashcard;
 import com.studyapp.model.StudySession;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -89,9 +90,15 @@ public class ReviewController {
         }
     }
 
-    void loadCardReviews(){
-        cardReviews =cardReviewDAOImp.getAllReviews();
-        lastReviewID = cardReviewDAOImp.getLastID() + 1;
+    void loadCardReviews() throws CustomException{
+        try{
+            List<CardReview> loaded = cardReviewDAOImp.getAllReviews();
+            int nextID = cardReviewDAOImp.getLastID() + 1;
+            cardReviews = loaded;
+            lastReviewID = nextID;
+        }catch(SQLException e){
+            throw new CustomException("Failed to Load Card Reviews", e);
+        }
     }
 
     void saveReviewToDB() throws CustomException{

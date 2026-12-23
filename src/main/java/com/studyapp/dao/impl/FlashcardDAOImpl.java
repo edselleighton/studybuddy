@@ -1,9 +1,5 @@
 package com.studyapp.dao.impl;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import com.studyapp.util.AppLog;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,11 +9,11 @@ import java.util.List;
 
 import com.studyapp.dao.FlashcardDAO;
 import com.studyapp.db.DatabaseConnection;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 import com.studyapp.model.ObjectFactory;
 
 public class FlashcardDAOImpl implements FlashcardDAO{
-    private static final Logger LOG = AppLog.get(FlashcardDAOImpl.class);
     @Override
     public void insert(Flashcard flashcard) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection()) {
@@ -33,7 +29,7 @@ public class FlashcardDAOImpl implements FlashcardDAO{
             ps.setInt(2, flashcard.getDeckID());
             ps.setString(3, flashcard.getQuestion());
             ps.setObject(4, flashcard.getAnswer());
-            ps.setObject(5, flashcard.getDifficulty());
+            ps.setString(5, Difficulty.labelOf(flashcard.getDifficulty()));
             ps.setObject(6, flashcard.getCreatedAt());
             ps.executeUpdate();
         }
@@ -52,7 +48,7 @@ public class FlashcardDAOImpl implements FlashcardDAO{
         try(PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, flashcard.getQuestion());
             ps.setString(2, flashcard.getAnswer());
-            ps.setString(3, flashcard.getDifficulty());
+            ps.setString(3, Difficulty.labelOf(flashcard.getDifficulty()));
             ps.setInt(4, flashcard.getCardID());
             ps.executeUpdate();
         }
@@ -75,7 +71,7 @@ public class FlashcardDAOImpl implements FlashcardDAO{
     }
 
     @Override
-    public Flashcard findByID(int cardID) {
+    public Flashcard findByID(int cardID) throws SQLException {
         String sql = "SELECT * FROM card WHERE card_id=?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -83,14 +79,12 @@ public class FlashcardDAOImpl implements FlashcardDAO{
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return new ObjectFactory().createNewCard(rs);
             }
-        } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A flashcard query failed", e);
         }
         return null;
     }
 
     @Override
-    public List<Flashcard> getAllFlashcards() {
+    public List<Flashcard> getAllFlashcards() throws SQLException {
         List<Flashcard> allCards = new ArrayList<>();
         String sql = "SELECT * FROM card";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -99,21 +93,17 @@ public class FlashcardDAOImpl implements FlashcardDAO{
             while (rs.next()) {
                 allCards.add(new ObjectFactory().createNewCard(rs));
             }
-        } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A flashcard query failed", e);
         }
         return allCards;
     }
 
     @Override
-    public int getLastID(){
+    public int getLastID() throws SQLException {
         String sql = "SELECT MAX(card_id) as max_id FROM card";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt("max_id");
-        } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A flashcard query failed", e);
         }
         return 999;
     }

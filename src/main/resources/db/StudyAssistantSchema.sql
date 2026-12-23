@@ -10,9 +10,9 @@ CREATE DATABASE IF NOT EXISTS study_assistant
 USE study_assistant;
 
 -- -------------------------------------------------------------
---  TABLE: Deck
+--  TABLE: deck
 -- -------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS Deck (
+CREATE TABLE IF NOT EXISTS deck (
     deck_id     INT          NOT NULL AUTO_INCREMENT,
     name        VARCHAR(100) NOT NULL,
     description TEXT,
@@ -23,9 +23,9 @@ CREATE TABLE IF NOT EXISTS Deck (
 );
 
 -- -------------------------------------------------------------
---  TABLE: Card
+--  TABLE: card
 -- -------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS Card (
+CREATE TABLE IF NOT EXISTS card (
     card_id     INT          NOT NULL AUTO_INCREMENT,
     deck_id     INT          NOT NULL,
     question    TEXT         NOT NULL,
@@ -35,15 +35,15 @@ CREATE TABLE IF NOT EXISTS Card (
 
     CONSTRAINT pk_card      PRIMARY KEY (card_id),
     CONSTRAINT fk_card_deck FOREIGN KEY (deck_id)
-        REFERENCES Deck (deck_id)
+        REFERENCES deck (deck_id)
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
 
 -- -------------------------------------------------------------
---  TABLE: Study_Session
+--  TABLE: study_session
 -- -------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS Study_Session (
+CREATE TABLE IF NOT EXISTS study_session (
     session_id  INT      NOT NULL AUTO_INCREMENT,
     deck_id     INT      NOT NULL,
     started_at  DATETIME NOT NULL,
@@ -51,15 +51,15 @@ CREATE TABLE IF NOT EXISTS Study_Session (
 
     CONSTRAINT pk_session      PRIMARY KEY (session_id),
     CONSTRAINT fk_session_deck FOREIGN KEY (deck_id)
-        REFERENCES Deck (deck_id)
+        REFERENCES deck (deck_id)
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
 
 -- -------------------------------------------------------------
---  TABLE: Card_Review
+--  TABLE: card_review
 -- -------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS Card_Review (
+CREATE TABLE IF NOT EXISTS card_review (
     review_id   INT      NOT NULL AUTO_INCREMENT,
     session_id  INT      NOT NULL,
     card_id     INT      NOT NULL,
@@ -68,11 +68,11 @@ CREATE TABLE IF NOT EXISTS Card_Review (
 
     CONSTRAINT pk_review         PRIMARY KEY (review_id),
     CONSTRAINT fk_review_session FOREIGN KEY (session_id)
-        REFERENCES Study_Session (session_id)
+        REFERENCES study_session (session_id)
         ON DELETE CASCADE
         ON UPDATE CASCADE,
     CONSTRAINT fk_review_card    FOREIGN KEY (card_id)
-        REFERENCES Card (card_id)
+        REFERENCES card (card_id)
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );

@@ -13,7 +13,7 @@ public interface FlashcardDAO {
     public void update(Connection conn, Flashcard flashcard) throws SQLException;
     public void delete(int cardID) throws SQLException;
     public void delete(Connection conn, int cardID) throws SQLException;
-    public Flashcard findByID(int cardID);
-    public List<Flashcard> getAllFlashcards();
-    public int getLastID();
+    public Flashcard findByID(int cardID) throws SQLException;
+    public List<Flashcard> getAllFlashcards() throws SQLException;
+    public int getLastID() throws SQLException;
 }

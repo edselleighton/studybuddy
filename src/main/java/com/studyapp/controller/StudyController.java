@@ -6,6 +6,7 @@ import com.studyapp.model.Deck;
 import com.studyapp.model.StudySession;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -122,10 +123,12 @@ public class StudyController {
 
     void loadStudySessions() throws CustomException{
         try{
-            studySessions = studySessionDAOImpl.getAllSessions();
-            lastSessionID = studySessionDAOImpl.getLastID() + 1;
-        }catch(Exception e){
-            throw new CustomException("Failed to Load Study Sessions");
+            List<StudySession> loaded = studySessionDAOImpl.getAllSessions();
+            int nextID = studySessionDAOImpl.getLastID() + 1;
+            studySessions = loaded;
+            lastSessionID = nextID;
+        }catch(SQLException e){
+            throw new CustomException("Failed to Load Study Sessions", e);
         }
     }
 

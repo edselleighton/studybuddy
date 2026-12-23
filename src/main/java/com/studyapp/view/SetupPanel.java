@@ -1,6 +1,7 @@
 package com.studyapp.view;
 
 import com.studyapp.controller.CustomException;
+import com.studyapp.controller.DataLoadException;
 import com.studyapp.controller.MainController;
 import com.studyapp.util.UiScale;
 
@@ -139,6 +140,9 @@ public class SetupPanel {
             try {
                 mainController.login(username, password);
                 onSuccess.run();
+            } catch (DataLoadException ex) {
+                // Signed in, but the data could not be read: Retry signs in again with the same values.
+                MainFrame.showErrorDialog(ex.getMessage(), connectBtn::fire);
             } catch (CustomException ex) {
                 MainFrame.showErrorDialog(ex.getMessage());
             }

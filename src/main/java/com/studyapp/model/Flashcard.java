@@ -7,12 +7,12 @@ public class Flashcard {
     private int deckID;
     private String question;
     private String answer;
-    private String difficulty;
+    private Difficulty difficulty;
     private LocalDateTime createdAt;
 
     public Flashcard(){};
 
-    public Flashcard(int cardID, int deckID, String question, String answer, String difficulty,
+    public Flashcard(int cardID, int deckID, String question, String answer, Difficulty difficulty,
             LocalDateTime createdAt) {
         this.cardID = cardID;
         this.deckID = deckID;
@@ -30,8 +30,8 @@ public class Flashcard {
     public void setQuestion(String question) { this.question = question; } 
     public String getAnswer() { return answer; } 
     public void setAnswer(String answer) { this.answer = answer; } 
-    public String getDifficulty() { return difficulty; } 
-    public void setDifficulty(String difficulty) { this.difficulty = difficulty; } 
+    public Difficulty getDifficulty() { return difficulty; } 
+    public void setDifficulty(Difficulty difficulty) { this.difficulty = difficulty; } 
     public LocalDateTime getCreatedAt() { return createdAt; } 
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; };
 }

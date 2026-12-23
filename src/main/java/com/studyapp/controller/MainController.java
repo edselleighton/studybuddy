@@ -19,6 +19,7 @@ import com.studyapp.db.DatabaseConnection;
 import com.studyapp.security.LoadResult;
 import com.studyapp.model.CardReview;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 import com.studyapp.model.StudySession;
 import com.studyapp.service.CardJson;
@@ -26,6 +27,7 @@ import com.studyapp.service.CsvImportExportService;
 import com.studyapp.service.ImportPreview;
 import com.studyapp.service.JsonImportExportService;
 import com.studyapp.service.SaveService;
+import com.studyapp.util.AppLog;
 
 //HANDLES ALL OPERATIONS THAT CONNECTS BACKEND WITH FRONTEND
 //INCLUDES:
@@ -66,10 +68,17 @@ public class MainController {
 
     private static final Logger LOG = Logger.getLogger(MainController.class.getName());
 
+    /** Shown to the user; the technical cause goes to the log. */
+    public static final String MSG_LOAD_FAILED =
+            "Your decks and cards could not be loaded. Check that MySQL is running, then try again. "
+                    + "Details are in the log folder " + AppLog.LOG_FOLDER_HINT + ".";
+
     private String autoLoginMessage;
+    private boolean autoLoginLoadFailed;
 
     public boolean tryAutoLogin() {
         autoLoginMessage = null;
+        autoLoginLoadFailed = false;
         LoadResult saved = CredentialHandler.load();
         if (saved.status() == LoadResult.Status.UNREADABLE) {
             autoLoginMessage = MSG_SAVED_LOGIN_UNREADABLE;
@@ -86,10 +95,22 @@ public class MainController {
             DatabaseConnection.initializeDatabase();
             loadData();
             return true;
+        } catch (DataLoadException e) {
+            autoLoginMessage = e.getMessage();
+            autoLoginLoadFailed = true;
+            return false;
         } catch (CustomException e) {
             autoLoginMessage = e.getMessage();
             return false;
         }
+    }
+
+    /**
+     * True when the last {@link #tryAutoLogin()} signed in but could not
+     * load the data, so that trying again may work.
+     */
+    public boolean isAutoLoginLoadFailure() {
+        return autoLoginLoadFailed;
     }
 
     /**
@@ -133,6 +154,7 @@ public class MainController {
         reviewController = new ReviewController(this);
         saveService = new SaveService();
         autoLoginMessage = null;
+        autoLoginLoadFailed = false;
     }
 
     /** The MySQL user of the current session, or {@code null} when signed out. */
@@ -204,6 +226,15 @@ public class MainController {
 
     public Flashcard createFlashcard(int deckID, String question, String answer, String difficulty) throws CustomException{
         return flashcardController.createFlashcard(deckID, question, answer, difficulty);
+    }
+
+    /**
+     * Reads a difficulty typed or chosen by the user.
+     *
+     * @throws CustomException with a message for the user when the text is empty or not a difficulty
+     */
+    public static Difficulty parseDifficulty(String text) throws CustomException {
+        return FlashcardController.requireDifficulty(text);
     }
 
     public void updateFlashcard(Flashcard flashcard) throws CustomException {
@@ -333,7 +364,13 @@ public class MainController {
     }
 
     //----------------- DATA -----------------------
-    public void loadData() throws CustomException{
+    /**
+     * Loads everything from the database.
+     *
+     * @throws DataLoadException when any part could not be read; nothing is shown half-loaded,
+     *                           and the caller can offer to try again
+     */
+    public void loadData() throws DataLoadException{
         try{
             deckController.loadDecks();
             flashcardController.loadFLashcard();
@@ -341,7 +378,7 @@ public class MainController {
             reviewController.loadCardReviews();
         }catch(Exception e){
             LOG.log(Level.SEVERE, "Loading the data failed", e);
-            throw new CustomException("Failed to Load Data", e);
+            throw new DataLoadException(MSG_LOAD_FAILED, e);
         }
     }
 

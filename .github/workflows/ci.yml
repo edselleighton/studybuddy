@@ -26,4 +26,5 @@ jobs:
           cache: maven
       - name: Verify (unit tests only)
         shell: bash
-        run: ./mvnw -B verify -DskipITs
+        # mvnw.cmd: without unzip, the bash wrapper downloads the .tar.gz, which fails the .zip checksum
+        run: ./mvnw.cmd -B verify -DskipITs

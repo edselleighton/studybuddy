@@ -7,10 +7,10 @@ USE study_assistant;
 -- -------------------------------------------------------------
 --  Deck 1: CMSC 127 Midterms
 -- -------------------------------------------------------------
-INSERT IGNORE INTO Deck (deck_id, name, description) VALUES
+INSERT IGNORE INTO deck (deck_id, name, description) VALUES
 (1, 'CMSC 127 Midterms', 'Covers SQL, ER diagrams, and normalization.');
 
-INSERT IGNORE INTO Card (card_id, deck_id, question, answer, difficulty) VALUES
+INSERT IGNORE INTO card (card_id, deck_id, question, answer, difficulty) VALUES
 (1,  1, 'A language used to manage and query relational databases.',
         'SQL', 'Easy'),
 (2,  1, 'A column (or set of columns) that uniquely identifies each row in a table.',
@@ -35,10 +35,10 @@ INSERT IGNORE INTO Card (card_id, deck_id, question, answer, difficulty) VALUES
 -- -------------------------------------------------------------
 --  Deck 2: Java & JDBC
 -- -------------------------------------------------------------
-INSERT IGNORE INTO Deck (deck_id, name, description) VALUES
+INSERT IGNORE INTO deck (deck_id, name, description) VALUES
 (2, 'Java & JDBC', 'Core Java and database connectivity concepts for the project.');
 
-INSERT IGNORE INTO Card (card_id, deck_id, question, answer, difficulty) VALUES
+INSERT IGNORE INTO card (card_id, deck_id, question, answer, difficulty) VALUES
 (11, 2, 'A Java API that allows Java programs to connect to and interact with databases.',
         'JDBC', 'Easy'),
 (12, 2, 'A precompiled SQL statement that uses placeholders (?), preventing SQL injection.',
@@ -59,10 +59,10 @@ INSERT IGNORE INTO Card (card_id, deck_id, question, answer, difficulty) VALUES
 -- -------------------------------------------------------------
 --  Deck 3: Spanish Vocabulary (variety deck for UI testing)
 -- -------------------------------------------------------------
-INSERT IGNORE INTO Deck (deck_id, name, description) VALUES
+INSERT IGNORE INTO deck (deck_id, name, description) VALUES
 (3, 'Spanish Vocabulary', 'Basic Spanish words and phrases.');
 
-INSERT IGNORE INTO Card (card_id, deck_id, question, answer, difficulty) VALUES
+INSERT IGNORE INTO card (card_id, deck_id, question, answer, difficulty) VALUES
 (19, 3, 'The Spanish word for "Hello".',                          'Hola',                       'Easy'),
 (20, 3, 'The Spanish word for "Thank you".',                      'Gracias',                    'Easy'),
 (21, 3, 'The Spanish phrase for "Where is the library?"',         'Donde esta la biblioteca?', 'Medium');
@@ -70,7 +70,7 @@ INSERT IGNORE INTO Card (card_id, deck_id, question, answer, difficulty) VALUES
 -- -------------------------------------------------------------
 --  Sample Study Sessions
 -- -------------------------------------------------------------
-INSERT IGNORE INTO Study_Session (session_id, deck_id, started_at) VALUES
+INSERT IGNORE INTO study_session (session_id, deck_id, started_at) VALUES
 (1, 1, '2025-04-01 18:00:00'),
 (2, 2, '2025-04-02 20:00:00'),
 (3, 1, '2025-04-05 09:00:00');
@@ -78,7 +78,7 @@ INSERT IGNORE INTO Study_Session (session_id, deck_id, started_at) VALUES
 -- -------------------------------------------------------------
 --  Sample Card Reviews
 -- -------------------------------------------------------------
-INSERT IGNORE INTO Card_Review (review_id, session_id, card_id, reviewed_at, is_correct) VALUES
+INSERT IGNORE INTO card_review (review_id, session_id, card_id, reviewed_at, is_correct) VALUES
 (1,  1, 1,  '2025-04-01 18:02:00', TRUE),
 (2,  1, 2,  '2025-04-01 18:04:00', TRUE),
 (3,  1, 3,  '2025-04-01 18:06:00', FALSE),
@@ -95,5 +95,5 @@ INSERT IGNORE INTO Card_Review (review_id, session_id, card_id, reviewed_at, is_
 (14, 2, 14, '2025-04-02 20:11:00', TRUE),
 (15, 2, 15, '2025-04-02 20:14:00', TRUE);
 
-UPDATE Study_Session SET ended_at = '2025-04-01 18:25:00' WHERE session_id = 1;
-UPDATE Study_Session SET ended_at = '2025-04-02 20:15:00' WHERE session_id = 2;
+UPDATE study_session SET ended_at = '2025-04-01 18:25:00' WHERE session_id = 1;
+UPDATE study_session SET ended_at = '2025-04-02 20:15:00' WHERE session_id = 2;

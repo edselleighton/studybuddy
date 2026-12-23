@@ -1,13 +1,18 @@
 package com.studyapp.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.List;
 
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.studyapp.dao.impl.DeckDAOImpl;
 import com.studyapp.model.Deck;
 
 /**
@@ -81,22 +86,93 @@ class DeckControllerValidationTest {
     }
 
     @Test
-    @Tag("expected-to-flip")
-    void caseDifferentNameIsWronglyAccepted() throws Exception {
-        // Known bug (audit #3): MySQL's unique key is case-insensitive, so this later stalls saves.
-        // Night 4 (B4) should reject it as a duplicate.
+    void caseDifferentNameIsRejected() throws Exception {
+        // Audit #3: MySQL's unique key ignores case, so this used to stall saves.
         controller.createDeck("Biology", "d");
-        controller.createDeck("biology", "d");
-        assertEquals(2, controller.allDecks().size());
+        assertEquals("Deck name already exists.", messageOf("biology"));
+        assertEquals("Deck name already exists.", messageOf("BIOLOGY"));
+        assertEquals(1, controller.allDecks().size());
     }
 
     @Test
-    @Tag("expected-to-flip")
-    void paddedNameIsWronglyTreatedAsDistinct() throws Exception {
-        // Known bug (audit #3): trailing whitespace is not trimmed before the duplicate check.
-        // Night 4 (B4) should reject it as a duplicate.
+    void paddedNameIsRejected() throws Exception {
+        // Audit #3: MySQL's unique key ignores trailing spaces.
         controller.createDeck("Biology", "d");
-        controller.createDeck("Biology ", "d");
-        assertEquals(2, controller.allDecks().size());
+        assertEquals("Deck name already exists.", messageOf("Biology "));
+        assertEquals("Deck name already exists.", messageOf("  biology  "));
+        assertEquals(1, controller.allDecks().size());
+    }
+
+    @Test
+    void emptyNameIsReportedBeforeADuplicate() throws Exception {
+        controller.createDeck("Biology", "d");
+        assertEquals("Name cannot be empty.", messageOf(null));
+        assertEquals("Name cannot be empty.", messageOf("  "));
+    }
+
+    @Test
+    void renamingADeckToADifferentCaseOfItsOwnNameIsAllowed() throws Exception {
+        Deck d = controller.createDeck("Biology", "d");
+        d.setName("BIOLOGY");
+        controller.updateDeck(d);
+        assertEquals("BIOLOGY", controller.findDeck(d.getDeckID()).getName());
+    }
+
+    @Test
+    void updateToAnotherDecksNameInAnotherCaseIsRejected() throws Exception {
+        controller.createDeck("Biology", "d");
+        Deck other = controller.createDeck("Chemistry", "d");
+        other.setName(" biology");
+        assertEquals("Deck name already exists.",
+                assertThrows(CustomException.class, () -> controller.updateDeck(other)).getMessage());
+    }
+
+    @Test
+    void duplicateDeckNameErrorFromMySqlIsRecognised() {
+        SQLException duplicateName = new SQLException(
+                "Duplicate entry 'Biology' for key 'deck.uq_deck_name'", "23000", 1062);
+        assertTrue(DeckController.isDuplicateDeckName(duplicateName));
+        assertTrue(DeckController.isDuplicateDeckName(new CustomException("wrapped", duplicateName)));
+    }
+
+    @Test
+    void otherDatabaseErrorsAreNotADuplicateDeckName() {
+        assertFalse(DeckController.isDuplicateDeckName(
+                new SQLException("Duplicate entry '1000' for key 'card.PRIMARY'", "23000", 1062)));
+        assertFalse(DeckController.isDuplicateDeckName(
+                new SQLException("Communications link failure", "08S01", 0)));
+        assertFalse(DeckController.isDuplicateDeckName(new RuntimeException("uq_deck_name")));
+        assertFalse(DeckController.isDuplicateDeckName(null));
+    }
+
+    @Test
+    void failedLoadKeepsTheCauseAndTheDecksAlreadyInMemory() throws Exception {
+        SQLException down = new SQLException("Communications link failure", "08S01");
+        DeckController failing = new DeckController(null, new FailingDeckDao(down));
+        failing.createDeck("Biology", "d");
+
+        CustomException e = assertThrows(CustomException.class, failing::loadDecks);
+
+        assertSame(down, e.getCause());
+        assertEquals(1, failing.allDecks().size());
+    }
+
+    /** A DAO whose reads fail, as they do when the server goes away. */
+    private static class FailingDeckDao extends DeckDAOImpl {
+        private final SQLException error;
+
+        FailingDeckDao(SQLException error) {
+            this.error = error;
+        }
+
+        @Override
+        public List<Deck> getAllDecks() throws SQLException {
+            throw error;
+        }
+
+        @Override
+        public int getLastID() throws SQLException {
+            throw error;
+        }
     }
 }

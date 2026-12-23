@@ -181,6 +181,16 @@ public class MainFrame {
     }
 
     public static void showErrorDialog(String message) {
+        showErrorDialog(message, null);
+    }
+
+    /**
+     * Shows an error. With {@code onRetry}, the dialog has a RETRY button
+     * that closes it and runs the action, and a CANCEL button.
+     *
+     * @param onRetry what RETRY does, or {@code null} for a plain error with OKAY
+     */
+    public static void showErrorDialog(String message, Runnable onRetry) {
         Stage dialog = new Stage();
         dialog.initModality(Modality.APPLICATION_MODAL);
         dialog.initStyle(StageStyle.TRANSPARENT);
@@ -214,7 +224,7 @@ public class MainFrame {
         description.setMaxWidth(300);
         VBox.setMargin(description, new Insets(8, 20, 30, 20));
 
-        Button okayBtn = new Button("OKAY");
+        Button okayBtn = new Button(onRetry == null ? "OKAY" : "CANCEL");
         okayBtn.setMaxWidth(Double.MAX_VALUE);
         okayBtn.setPrefHeight(45);
 
@@ -245,7 +255,23 @@ public class MainFrame {
         topBar.getChildren().add(closeBtn);
         VBox.setMargin(topBar, new Insets(5, -30, 0, 0));
 
-        container.getChildren().addAll(topBar, title, description, okayBtn);
+        container.getChildren().addAll(topBar, title, description);
+        if (onRetry != null) {
+            Button retryBtn = new Button("RETRY");
+            retryBtn.setMaxWidth(Double.MAX_VALUE);
+            retryBtn.setPrefHeight(45);
+            retryBtn.setDefaultButton(true);
+            retryBtn.setStyle(normalStyle);
+            retryBtn.setOnMouseEntered(e -> retryBtn.setStyle(hoverStyleStr));
+            retryBtn.setOnMouseExited(e -> retryBtn.setStyle(normalStyle));
+            retryBtn.setOnAction(e -> {
+                dialog.close();
+                onRetry.run();
+            });
+            VBox.setMargin(retryBtn, new Insets(0, 0, 8, 0));
+            container.getChildren().add(retryBtn);
+        }
+        container.getChildren().add(okayBtn);
 
         Scene scene = new Scene(container);
         scene.setFill(Color.TRANSPARENT);
