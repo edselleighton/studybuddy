@@ -70,13 +70,45 @@ public final class AnswerChecker {
     }
 
     public String check(String expected, String actual) {
-        String safeExpected = expected == null ? "" : expected;
-        String safeActual = actual == null ? "" : actual;
+        String safeExpected = expected == null ? "" : CriticalDetails.normalize(expected).trim();
+        String safeActual = actual == null ? "" : CriticalDetails.normalize(actual).trim();
+        if (safeExpected.isEmpty() || safeActual.isEmpty()) {
+            return "INCORRECT";
+        }
+        String expectedWithDigits = CriticalDetails.numbersAsDigits(safeExpected, safeActual);
+        String actualWithDigits = CriticalDetails.numbersAsDigits(safeActual, safeExpected);
+        if (safeExpected.equalsIgnoreCase(safeActual) || withoutUnitSpaces(expectedWithDigits).equalsIgnoreCase(withoutUnitSpaces(actualWithDigits))) {
+            return "CORRECT";
+        }
 
+        CriticalDetails.Match details =
+                CriticalDetails.of(expectedWithDigits).compareTo(CriticalDetails.of(actualWithDigits));
+        if (details == CriticalDetails.Match.CONFLICT) {
+            return "INCORRECT";
+        }
+
+        // Compared as typed and with digits, so "2 atoms" matches "two atoms".
+        double score = Math.max(similarity(safeExpected, safeActual),
+                similarity(expectedWithDigits, actualWithDigits));
+        String verdict = verdictFor(score);
+        return details == CriticalDetails.Match.PARTIAL && verdict.equals("CORRECT") ? "CLOSE" : verdict;
+    }
+
+    /** "5 km" and "5km" are the same answer. */
+    private static String withoutUnitSpaces(String text) {
+        return text.replaceAll("(?<=\\d) (?=\\p{L})", "");
+    }
+
+    private static double similarity(String safeExpected, String safeActual) {
         String expectedForCharacters = normalizeForCharacters(safeExpected);
         String actualForCharacters = normalizeForCharacters(safeActual);
         List<String> expectedTokens = tokenizeKeywords(safeExpected);
         List<String> actualTokens = tokenizeKeywords(safeActual);
+        if (expectedTokens.isEmpty() && actualTokens.isEmpty()) {
+            // Only symbols or common words ("+", "and"): there is nothing to be similar about.
+            return !expectedForCharacters.isEmpty() && expectedForCharacters.equals(actualForCharacters)
+                    ? 1.0 : 0.0;
+        }
         String expectedCanonical = String.join(" ", expectedTokens);
         String actualCanonical = String.join(" ", actualTokens);
 
@@ -104,9 +136,7 @@ public final class AnswerChecker {
                         (keywordScore * weights[1]) +
                         (ngramScore * weights[2])
         );
-        finalScore = clamp(finalScore - contradictionPenalty);
-
-        return verdictFor(finalScore);
+        return clamp(finalScore - contradictionPenalty);
     }
 
     private static double characterScore(String expected, String actual,

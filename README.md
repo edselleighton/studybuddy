@@ -268,7 +268,7 @@ Displays the full question, answer, and difficulty of a flashcard with inline ed
 Started from the **Deck Detail** view using the **Study** button. The deck must have at least one card.
 
 **How it works:**
-1. Cards are presented one by one in sequence.
+1. Cards are presented one by one: cards you have never answered first, then cards you missed in one of your last three answers, then the rest.
 2. The question is displayed; type your answer in the text area.
 3. Press **Submit** or use **Ctrl + Enter** to submit.
 4. The result screen shows your answer and one of three outcomes:
@@ -279,9 +279,10 @@ Started from the **Deck Detail** view using the **Study** button. The deck must 
 | **CLOSE**     | Answer was similar but did not meet the accepted-correct threshold                   |
 | **INCORRECT** | Answer did not meet the similarity threshold                                         |
 
-5. Click **Next** to proceed to the next card, or **Retry** to attempt the same card again.
-6. When all cards are done, a **Session Complete** dialog shows the final score.
-7. The live sidebar during study tracks **Correct**, **Attempts**, and a **progress arc**.
+5. Click **Next** to proceed to the next card, or **Retry** to practise the same card again. Only your first try on each card is scored and saved.
+6. Cards you missed come back once at the end as practice, without changing your score.
+7. When all cards are done, a **Session Complete** dialog shows the final score.
+8. The live sidebar during study tracks **Correct**, **Attempts**, and a **progress arc**.
 
 **Answer Checker Logic:**
 Answers are evaluated using a combination of:
@@ -291,7 +292,7 @@ Answers are evaluated using a combination of:
 - WordNet synonym and antonym detection
 - Stop-word filtering and Unicode normalization
 
-This allows minor typos, synonym answers, and case/punctuation differences to be accepted as correct.
+This allows minor typos, synonym answers, and case/punctuation differences to be accepted as correct. Numbers, operators (such as `+`, `<` and `!=`) and negation ("not") are compared strictly: a different one is incorrect, and a missing or extra one is close at best.
 
 ---
 
@@ -420,12 +421,15 @@ studybuddy/
     |   |-- controller/
     |   |   |-- AnswerChecker.java
     |   |   |-- CredentialHandler.java
+    |   |   |-- CriticalDetails.java   # Numbers, operators and negation in an answer
     |   |   |-- CustomException.java
     |   |   |-- DeckController.java
     |   |   |-- FlashcardController.java
     |   |   |-- MainController.java    # Central coordinator for UI, controllers, and services
     |   |   |-- ReviewController.java
-    |   |   `-- StudyController.java
+    |   |   |-- SessionScore.java      # First-try score of a study session
+    |   |   |-- StudyController.java
+    |   |   `-- StudyStats.java        # Card order, best scores and daily streak from saved reviews
     |   |-- dao/
     |   |   |-- CardReviewDAO.java
     |   |   |-- DeckDAO.java

@@ -6,6 +6,7 @@ import java.util.Scanner;
 
 import com.studyapp.controller.CustomException;
 import com.studyapp.controller.MainController;
+import com.studyapp.controller.SessionScore;
 import com.studyapp.model.CardReview;
 import com.studyapp.model.Deck;
 import com.studyapp.model.Flashcard;
@@ -369,11 +370,10 @@ public class CLIView {
         }
 
         int cardCounter = 1;
-        boolean[] correctAnswers = new boolean[flashcards.size()];
-        int totalCorrect = 0;
+        SessionScore score = new SessionScore(flashcards.size());
         while (cardCounter <= flashcards.size()){
             System.out.println(BAR+"\n--- STUDYING " + deck.getName().toUpperCase() + " ---\n");
-            System.out.print("Score: " + totalCorrect + "/" + flashcards.size() + "\n");
+            System.out.print("Score: " + score.correctCount() + "/" + flashcards.size() + "\n");
             LocalDateTime reviewedAt = LocalDateTime.now();
             Flashcard card = flashcards.get(cardCounter - 1);
             System.out.println(cardCounter++ + ". " + card.getQuestion() + "\n");
@@ -383,20 +383,18 @@ public class CLIView {
             boolean isCorrect = false;
             if(answer.equals(card.getAnswer().toLowerCase())){
                 System.out.println("\nCorrect.\n");
-                if (!correctAnswers[cardCounter - 2]) {
-                    correctAnswers[cardCounter - 2] = true;
-                    totalCorrect++;
-                }
                 isCorrect = true;
             }else{
                 System.out.println("\nNot quite right.\n");
-                correctAnswers[cardCounter - 2] = false;
             }
 
-            try {
-                mc.createCardReview(studySession.getSessionID(), card.getCardID(), reviewedAt, isCorrect);
-            } catch (CustomException e) {
-                System.out.println(e.getMessage());
+            // Only the first try counts; later tries are practice
+            if (score.record(cardCounter - 2, isCorrect)) {
+                try {
+                    mc.createCardReview(studySession.getSessionID(), card.getCardID(), reviewedAt, isCorrect);
+                } catch (CustomException e) {
+                    System.out.println(e.getMessage());
+                }
             }
 
             System.out.print("1. NEXT\n2. RETRY\n3. PREVIOUS\n4. FINISH STUDY\nENTER choice: ");
@@ -427,7 +425,7 @@ public class CLIView {
                     break;
             }
         }
-        System.out.println("\n" + BAR + "\nYOUR SCORE WAS " + totalCorrect + "/" + flashcards.size() + "\n"+ BAR + "\n");
+        System.out.println("\n" + BAR + "\nYOUR SCORE WAS " + score.correctCount() + "/" + flashcards.size() + "\n"+ BAR + "\n");
         studySession.setEndedAt(LocalDateTime.now());
     }
 

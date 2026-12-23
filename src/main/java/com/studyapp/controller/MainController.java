@@ -4,10 +4,12 @@ import java.util.logging.Level;
 
 import java.io.File;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -288,6 +290,21 @@ public class MainController {
         // Coverage is just the count of unique cards that have been reviewed
         int uniqueReviewedCount = reviewController.getLatestUniqueReviews(getAllCardReviews()).size();
         return uniqueReviewedCount + "/" + allFlashcards().size();
+    }
+
+    /** The deck's cards in study order: never answered, then recently missed, then the rest. */
+    public List<Flashcard> getCardsForStudy(int deckID) {
+        return StudyStats.orderForStudy(getFlashcardsByDeck(deckID), getAllCardReviews(), new Random());
+    }
+
+    /** The best first-try score of one session, as a percentage of the deck's cards. */
+    public int getBestScore(int deckID) {
+        return StudyStats.bestScorePercent(getFlashcardsByDeck(deckID), getAllCardReviews());
+    }
+
+    /** How many days in a row the user has studied, up to today or yesterday. */
+    public int getStudyStreakDays() {
+        return StudyStats.dayStreak(getAllCardReviews(), LocalDate.now());
     }
 
     public List<Deck> getRecentDecks() {

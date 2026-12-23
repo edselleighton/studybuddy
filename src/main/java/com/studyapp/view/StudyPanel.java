@@ -4,6 +4,7 @@ import com.studyapp.util.UiScale;
 
 import com.studyapp.controller.CustomException;
 import com.studyapp.controller.MainController;
+import com.studyapp.controller.SessionScore;
 import com.studyapp.model.Deck;
 import com.studyapp.model.Flashcard;
 import com.studyapp.model.StudySession;
@@ -46,9 +47,7 @@ public class StudyPanel {
 
     private List<Flashcard> flashcards;
     private StudySession studySession;
-    private boolean[] correctAnswers;
-    private int totalCorrect  = 0;
-    private int totalAttempts = 0;
+    private SessionScore score;
     private int currentIndex  = 0;
 
     // ── live sidebar nodes ────────────────────────────────────────────────────
@@ -93,14 +92,13 @@ public class StudyPanel {
     }
 
     private void init() {
-        flashcards = new ArrayList<>(mc.getFlashcardsByDeck(deckData.getDeckID()));
-        if (flashcards == null || flashcards.isEmpty()) {
+        flashcards = new ArrayList<>(mc.getCardsForStudy(deckData.getDeckID()));
+        if (flashcards.isEmpty()) {
             MainFrame.showErrorDialog("No cards in this deck.");
             return;
         }
 
-        orderCards();
-        correctAnswers = new boolean[flashcards.size()];
+        score = new SessionScore(flashcards.size());
 
         try {
             studySession = mc.createStudySession(deckData.getDeckID(), LocalDateTime.now());
@@ -119,41 +117,14 @@ public class StudyPanel {
                 this,
                 flashcards.get(currentIndex),
                 deckData,
-                currentIndex + 1,
-                flashcards.size()));
+                positionText()));
     }
 
-    void orderCards(){
-        // Separate cards into: unanswered, weak (wrong attempts), and rest
-        List<Flashcard> unanswered = new ArrayList<>();
-        List<Flashcard> weak = new ArrayList<>();
-        List<Flashcard> rest = new ArrayList<>();
-
-        for (Flashcard card : flashcards) {
-            int totalReviews = (int) mc.getAllCardReviews().stream()
-                    .filter(r -> r.getFlashcardID() == card.getCardID())
-                    .count();
-            int wrongCount = countWrongAttempts(card.getCardID());
-
-            if (totalReviews == 0) {
-                unanswered.add(card);
-            } else if (wrongCount > 0) {
-                weak.add(card);
-            } else {
-                rest.add(card);
-            }
-        }
-
-        // Shuffle each group
-        Collections.shuffle(unanswered);
-        Collections.shuffle(weak);
-        Collections.shuffle(rest);
-
-        // Order: unanswered first, then weak, then rest
-        flashcards.clear();
-        flashcards.addAll(unanswered);
-        flashcards.addAll(weak);
-        flashcards.addAll(rest);
+    private String positionText() {
+        int scored = score.totalCards();
+        return currentIndex < scored
+                ? "Card " + (currentIndex + 1) + " of " + scored
+                : "Practice " + (currentIndex - scored + 1) + " of " + (flashcards.size() - scored);
     }
 
     void showResult(String result, String answer, Flashcard card) {
@@ -169,25 +140,18 @@ public class StudyPanel {
         String result = mc.checkAnswer(card.getAnswer(), answer);
         boolean isCorrect = result.equals("CORRECT");
 
-        // Only count the attempt if the card hasn't been correctly answered yet
-        if (!correctAnswers[currentIndex]) {
-            totalAttempts++;
-
-            if (isCorrect) {
-                correctAnswers[currentIndex] = true;
-                totalCorrect++;
+        // Later tries are practice: not scored and not saved, so accuracy and progress stay honest
+        if (score.record(currentIndex, isCorrect)) {
+            try {
+                mc.createCardReview(
+                        studySession.getSessionID(),
+                        card.getCardID(),
+                        reviewedAt,
+                        isCorrect
+                );
+            } catch (CustomException e) {
+                MainFrame.showErrorDialog("Could not save review: " + e.getMessage());
             }
-        }
-
-        try {
-            mc.createCardReview(
-                    studySession.getSessionID(),
-                    card.getCardID(),
-                    reviewedAt,
-                    isCorrect
-            );
-        } catch (CustomException e) {
-            MainFrame.showErrorDialog("Could not save review: " + e.getMessage());
         }
 
         refreshScore();
@@ -196,6 +160,9 @@ public class StudyPanel {
 
     // ── called by ResultPanel nav buttons ─────────────────────────────────────
     void goNext() {
+        if (hasMissedCardsToAdd()) {
+            score.missedIndexes().forEach(index -> flashcards.add(flashcards.get(index)));
+        }
         if (currentIndex < flashcards.size() - 1) {
             currentIndex++;
             showQuestion();
@@ -217,7 +184,14 @@ public class StudyPanel {
 
     // ── state queries used by ResultPanel ─────────────────────────────────────
     boolean isFirstCard() { return currentIndex == 0; }
-    boolean isLastCard()  { return currentIndex == flashcards.size() - 1; }
+    boolean isLastCard()  { return currentIndex == flashcards.size() - 1 && !hasMissedCardsToAdd(); }
+
+    /** True on the last scored card when missed cards still have to come back, once, for practice. */
+    private boolean hasMissedCardsToAdd() {
+        return currentIndex == score.totalCards() - 1
+                && flashcards.size() == score.totalCards()
+                && !score.missedIndexes().isEmpty();
+    }
 
     // ── session end ───────────────────────────────────────────────────────────
     private void finishSession() {
@@ -231,7 +205,7 @@ public class StudyPanel {
         if (!endSession()) {
             return;
         }
-        autosaveEndedSession(false);
+        autosaveEndedSession(score.allAnswered());
     }
 
     private boolean endSession() {
@@ -269,12 +243,11 @@ public class StudyPanel {
 
     // ── score refresh (sidebar stays mounted, just mutate the labels) ─────────
     private void refreshScore() {
-        correctLbl.setText("Correct: "   + totalCorrect);
-        attemptsLbl.setText("Attempts: " + totalAttempts);
+        correctLbl.setText("Correct: "   + score.correctCount());
+        attemptsLbl.setText("Attempts: " + score.answeredCount());
 
-        double pct = (double) totalCorrect / flashcards.size();
-        progressArc.setLength(-180 * pct);
-        pctLabel.setText((int) (pct * 100) + "%");
+        progressArc.setLength(-180.0 * score.correctCount() / score.totalCards());
+        pctLabel.setText(score.percentCorrect() + "%");
     }
 
     // ── sidebar (built once, never replaced) ──────────────────────────────────
@@ -360,12 +333,6 @@ public class StudyPanel {
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
-    private int countWrongAttempts(int cardID) {
-        return (int) mc.getAllCardReviews().stream()
-                .filter(r -> r.getFlashcardID() == cardID && !r.isCorrect())
-                .count();
-    }
-
     private void showFinalScore() {
         Stage dialog = new Stage();
         dialog.initModality(Modality.APPLICATION_MODAL);
@@ -393,7 +360,7 @@ public class StudyPanel {
         title.setTextFill(Color.web("#b3ffae"));
         VBox.setMargin(title, new Insets(-8, 0, 0, 0));
 
-        Label description = new Label("Score: " + totalCorrect + "/" + flashcards.size() + "\nGreat work!");
+        Label description = new Label("Score: " + score.correctCount() + "/" + score.totalCards() + "\nGreat work!");
         description.setFont(UiScale.bodyFont(15));
         description.setTextFill(Color.web("#2a548f"));
         description.setWrapText(true);

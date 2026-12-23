@@ -18,7 +18,7 @@ import javafx.scene.paint.Color;
 
 public class QuestionPanel {
 
-    public static VBox build(StudyPanel sp, Flashcard card, Deck deck, int cardNumber, int totalCards) {
+    public static VBox build(StudyPanel sp, Flashcard card, Deck deck, String position) {
         VBox wrapper = new VBox();
         wrapper.setPadding(new Insets(12));
         wrapper.setStyle("-fx-background-color: transparent;");
@@ -93,7 +93,7 @@ public class QuestionPanel {
         cardInfo.setStyle("-fx-background-color: #f8fbff; -fx-border-color: " + StudyPanel.PRIMARY_BLUE
                 + "; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 12 18;");
 
-        Label positionLabel = new Label("Card " + cardNumber + " of " + totalCards);
+        Label positionLabel = new Label(position);
         positionLabel.setFont(UiScale.bodyFont(22));
         positionLabel.setTextFill(Color.web(StudyPanel.PRIMARY_BLUE));
 
