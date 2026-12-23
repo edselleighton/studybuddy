@@ -1,6 +1,7 @@
 package com.studyapp.controller;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,6 +10,7 @@ import java.util.Map;
 
 import com.studyapp.dao.impl.FlashcardDAOImpl;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 
 public class FlashcardController {
@@ -21,6 +23,9 @@ public class FlashcardController {
     private List<Integer> deletedFlashcards  = new ArrayList<>();
 
     private int lastCardID = 999;
+
+    static final String MSG_DIFFICULTY_EMPTY = "Difficulty field cannot be empty.";
+    static final String MSG_DIFFICULTY_INVALID = "Difficulty must be either Easy, Medium, or Hard.";
 
     public FlashcardController(MainController mc){
         this.mc = mc;
@@ -37,23 +42,20 @@ public class FlashcardController {
     }
 
     public List<Flashcard> getHardFlashcards(){
-    return flashcards.stream()
-            .filter(i -> i.getDifficulty() != null
-                    && i.getDifficulty().equalsIgnoreCase("HARD"))
-            .toList();
+        return getFlashcardsByDifficulty(Difficulty.HARD);
     }
 
     public List<Flashcard> getMediumFlashcards(){
-        return flashcards.stream()
-                .filter(i -> i.getDifficulty() != null
-                        && i.getDifficulty().equalsIgnoreCase("MEDIUM"))
-                .toList();
+        return getFlashcardsByDifficulty(Difficulty.MEDIUM);
     }
 
     public List<Flashcard> getEasyFlashcards(){
+        return getFlashcardsByDifficulty(Difficulty.EASY);
+    }
+
+    private List<Flashcard> getFlashcardsByDifficulty(Difficulty difficulty){
         return flashcards.stream()
-                .filter(i -> i.getDifficulty() != null
-                        && i.getDifficulty().equalsIgnoreCase("EASY"))
+                .filter(i -> i.getDifficulty() == difficulty)
                 .toList();
     }
 
@@ -72,8 +74,10 @@ public class FlashcardController {
             throw new CustomException("Deck does not exist.");
         }
 
-        Flashcard flashcard = new Flashcard(lastCardID, deck.getDeckID(), question, answer, difficulty, LocalDateTime.now());
-        validateConstraints(flashcard);
+        Flashcard flashcard = new Flashcard(lastCardID, deck.getDeckID(), question, answer,
+                Difficulty.parse(difficulty), LocalDateTime.now());
+        validateText(flashcard);
+        requireDifficulty(difficulty);
         flashcards.add(flashcard);
         addedFlashcards.add(flashcard);
         lastCardID++;
@@ -120,10 +124,12 @@ public class FlashcardController {
 
     void loadFLashcard() throws CustomException{
         try{
-            flashcards = flashcardDAOImpl.getAllFlashcards();
-            lastCardID = flashcardDAOImpl.getLastID() + 1;
-        }catch(Exception e){
-            throw new CustomException("Failed to load cards.");
+            List<Flashcard> loaded = flashcardDAOImpl.getAllFlashcards();
+            int nextID = flashcardDAOImpl.getLastID() + 1;
+            flashcards = loaded;
+            lastCardID = nextID;
+        }catch(SQLException e){
+            throw new CustomException("Failed to load cards.", e);
         }
     }
 
@@ -184,7 +190,33 @@ public class FlashcardController {
         deletedFlashcards.clear();
     }
 
+    /**
+     * Reads a difficulty from text typed or chosen by the user.
+     *
+     * @throws CustomException when the text is empty or not Easy, Medium or Hard
+     */
+    public static Difficulty requireDifficulty(String text) throws CustomException {
+        if (text == null || text.trim().isEmpty()) {
+            throw new CustomException(MSG_DIFFICULTY_EMPTY);
+        }
+        Difficulty difficulty = Difficulty.parse(text);
+        if (difficulty == null) {
+            throw new CustomException(MSG_DIFFICULTY_INVALID);
+        }
+        return difficulty;
+    }
+
     void validateConstraints(Flashcard flashcard) throws CustomException{
+        validateText(flashcard);
+
+        //CHECK IF DIFFICULTY IS SET
+        if (flashcard.getDifficulty() == null) {
+            throw new CustomException(MSG_DIFFICULTY_EMPTY);
+        }
+    }
+
+    /** Everything except the difficulty: ID, question, answer and duplicates. */
+    private void validateText(Flashcard flashcard) throws CustomException{
         //VALIDATE ID UNIQUENESS
         if(flashcards.stream().anyMatch(i -> (i.getCardID() == flashcard.getCardID() && i != flashcard))) {
             throw new CustomException("Flashcard ID already exists.");
@@ -208,15 +240,6 @@ public class FlashcardController {
                 && normalizedText(i.getQuestion()).equals(normalizedText(flashcard.getQuestion()))
                 && normalizedText(i.getAnswer()).equals(normalizedText(flashcard.getAnswer())))) {
             throw new CustomException("A matching card already exists in this deck.");
-        }
-
-        //CHECK IF DIFFICULTY IS VALID
-        if(flashcard.getDifficulty() == null || flashcard.getDifficulty().trim().isEmpty()) {
-            throw new CustomException("Difficulty field cannot be empty.");
-        }else if(!flashcard.getDifficulty().equalsIgnoreCase("Easy") &&
-                !flashcard.getDifficulty().equalsIgnoreCase("Medium") &&
-                !flashcard.getDifficulty().equalsIgnoreCase("Hard")){
-            throw new CustomException("Difficulty must be either Easy, Medium, or Hard.");
         }
     }
 

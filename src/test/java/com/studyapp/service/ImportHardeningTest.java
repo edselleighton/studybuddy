@@ -21,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.studyapp.controller.CustomException;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 
 /** Import size limit and UTF-8 handling for both import formats. */
@@ -92,7 +93,7 @@ class ImportHardeningTest {
     void jsonExportIsWrittenAsUtf8() throws Exception {
         File out = tmp.resolve("export.json").toFile();
         json.exportDeckToFile(new Deck(1, "Deck", "desc", LocalDateTime.now()),
-                List.of(new Flashcard(0, 1, "Question", NON_ASCII, "Easy", LocalDateTime.now())), out);
+                List.of(new Flashcard(0, 1, "Question", NON_ASCII, Difficulty.EASY, LocalDateTime.now())), out);
 
         String text = Files.readString(out.toPath(), StandardCharsets.UTF_8);
         assertTrue(text.contains(NON_ASCII), "The file must hold the text as UTF-8, whatever the system default");

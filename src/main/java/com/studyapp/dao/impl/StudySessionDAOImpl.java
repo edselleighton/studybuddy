@@ -1,9 +1,5 @@
 package com.studyapp.dao.impl;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import com.studyapp.util.AppLog;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,7 +14,6 @@ import com.studyapp.model.ObjectFactory;
 import com.studyapp.model.StudySession;
 
 public class StudySessionDAOImpl implements StudySessionDAO{
-    private static final Logger LOG = AppLog.get(StudySessionDAOImpl.class);
     @Override
     public void insert(StudySession studySession) throws SQLException{
         try(Connection conn = DatabaseConnection.getConnection()) {
@@ -56,7 +51,7 @@ public class StudySessionDAOImpl implements StudySessionDAO{
     }
 
     @Override
-    public StudySession findByID(int sessionID){
+    public StudySession findByID(int sessionID) throws SQLException {
         String sql = "SELECT * FROM study_session WHERE session_id = ?";
         try(Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)){
@@ -64,14 +59,12 @@ public class StudySessionDAOImpl implements StudySessionDAO{
                     try(ResultSet rs = ps.executeQuery()){
                         if(rs.next()) return new ObjectFactory().createStudySession(rs);
                     }
-        }catch (SQLException e){
-            LOG.log(Level.SEVERE, "A study session query failed", e);
         }
         return null;
     }
 
     @Override
-    public List<StudySession> getAllSessions(){
+    public List<StudySession> getAllSessions() throws SQLException {
         List<StudySession> allSessions = new ArrayList<>();
         String sql = "SELECT * FROM study_session";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -80,21 +73,17 @@ public class StudySessionDAOImpl implements StudySessionDAO{
             while (rs.next()) {
                 allSessions.add(new ObjectFactory().createStudySession(rs));
             }
-        }catch (SQLException e){
-            LOG.log(Level.SEVERE, "A study session query failed", e);
         }
         return allSessions;
     }
 
     @Override
-    public int getLastID(){
+    public int getLastID() throws SQLException {
         String sql = "SELECT MAX(session_id) as max_id FROM study_session";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt("max_id");
-        } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A study session query failed", e);
         }
         return 999;
     }

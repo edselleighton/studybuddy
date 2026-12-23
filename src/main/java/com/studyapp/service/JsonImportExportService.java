@@ -18,6 +18,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.studyapp.controller.CustomException;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 
 public class JsonImportExportService {
@@ -35,7 +36,7 @@ public class JsonImportExportService {
             cardJsonList.add(new CardJson(
                     card.getQuestion(),
                     card.getAnswer(),
-                    card.getDifficulty()));
+                    Difficulty.labelOf(card.getDifficulty())));
         }
         try (FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8)) {
             GSON.toJson(cardJsonList, writer);
@@ -124,11 +125,6 @@ public class JsonImportExportService {
 
     /** Returns "Easy", "Medium", or "Hard" if recognised; null otherwise. */
     private String previewDifficulty(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String t = raw.trim();
-        if (t.equalsIgnoreCase("Easy"))   return "Easy";
-        if (t.equalsIgnoreCase("Medium")) return "Medium";
-        if (t.equalsIgnoreCase("Hard"))   return "Hard";
-        return null;
+        return Difficulty.normalize(raw);
     }
 }

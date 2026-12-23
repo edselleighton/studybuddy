@@ -22,6 +22,13 @@ public class SaveService {
     private static final Logger LOG = AppLog.get(SaveService.class);
 
 
+    /** The duplicate deck name gets its own message; everything else the general one. */
+    static String saveFailureMessage(Throwable error) {
+        return DeckController.isDuplicateDeckName(error)
+                ? DeckController.MSG_NAME_EXISTS_IN_DATABASE
+                : MSG_SAVE_FAILED;
+    }
+
     public void saveAll(
             DeckController deckController,
             FlashcardController flashcardController,
@@ -45,7 +52,7 @@ public class SaveService {
             } catch (Exception e) {
                 conn.rollback();
                 LOG.log(Level.SEVERE, "Saving failed; the changes were rolled back", e);
-                throw new CustomException(MSG_SAVE_FAILED, e);
+                throw new CustomException(saveFailureMessage(e), e);
             } finally {
                 conn.setAutoCommit(true);
             }

@@ -8,6 +8,7 @@ import java.util.function.Function;
 import com.studyapp.controller.CustomException;
 import com.studyapp.controller.MainController;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.service.CardJson;
 import com.studyapp.service.ImportPreview;
 import com.studyapp.util.UiScale;
@@ -122,13 +123,7 @@ public class ImportDialogPanel {
          * to "Medium" — they are left as null so the UI can prompt the user.
          */
         private static String validateDifficulty(String raw) {
-            if (raw == null || raw.isBlank()) return null;
-            return switch (raw.trim().toLowerCase()) {
-                case "easy"   -> "Easy";
-                case "medium" -> "Medium";
-                case "hard"   -> "Hard";
-                default       -> null;
-            };
+            return Difficulty.normalize(raw);
         }
 
         public BooleanProperty selectedProperty()   { return selected; }
@@ -745,7 +740,10 @@ public class ImportDialogPanel {
                     UiScale.uiFontCss(18)
                 );
 
-                combo.getItems().addAll("--Select Difficulty--", "Easy", "Medium", "Hard");
+                combo.getItems().add("--Select Difficulty--");
+                for (Difficulty difficulty : Difficulty.values()) {
+                    combo.getItems().add(difficulty.label());
+                }
                 combo.setMaxWidth(Double.MAX_VALUE);
                 combo.setStyle(
                     UiScale.uiFontCss(18) +

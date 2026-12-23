@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.studyapp.controller.CustomException;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 
 class CsvImportExportServiceTest {
@@ -35,7 +36,7 @@ class CsvImportExportServiceTest {
     }
 
     private static Flashcard card(String q, String a, String d) {
-        return new Flashcard(0, 1, q, a, d, LocalDateTime.now());
+        return new Flashcard(0, 1, q, a, Difficulty.parse(d), LocalDateTime.now());
     }
 
     private static Deck deck() {

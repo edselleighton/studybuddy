@@ -1,9 +1,5 @@
 package com.studyapp.dao.impl;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import com.studyapp.util.AppLog;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,7 +12,6 @@ import com.studyapp.db.DatabaseConnection;
 import com.studyapp.model.CardReview;
 import com.studyapp.model.ObjectFactory;
 public class CardReviewDAOImpl implements CardReviewDAO{
-    private static final Logger LOG = AppLog.get(CardReviewDAOImpl.class);
     @Override
     public void insert(CardReview cardReview) throws SQLException{
         try(Connection conn = DatabaseConnection.getConnection()) {
@@ -38,21 +33,20 @@ public class CardReviewDAOImpl implements CardReviewDAO{
     }
 
     @Override
-    public CardReview findByID(int reviewedID){
+    public CardReview findByID(int reviewedID) throws SQLException {
         String sql = "SELECT * FROM card_review WHERE review_id = ?";
         try(Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)){
+            ps.setInt(1, reviewedID);
             try(ResultSet rs = ps.executeQuery()){
                 if(rs.next()) return new ObjectFactory().createNewReview(rs);
             }
-        }catch(SQLException e){
-            LOG.log(Level.SEVERE, "A card review query failed", e);
         }
         return null;
     }
 
     @Override
-    public List<CardReview> getAllReviews(){
+    public List<CardReview> getAllReviews() throws SQLException {
         List<CardReview> allReviews = new ArrayList<>();
         String sql = "SELECT * FROM card_review";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -61,8 +55,6 @@ public class CardReviewDAOImpl implements CardReviewDAO{
             while (rs.next()) {
                 allReviews.add(new ObjectFactory().createNewReview(rs));
             }
-        }catch (SQLException e){
-            LOG.log(Level.SEVERE, "A card review query failed", e);
         }
         return allReviews;
     }
@@ -85,15 +77,12 @@ public class CardReviewDAOImpl implements CardReviewDAO{
 
 
     @Override
-    public int getLastID(){
+    public int getLastID() throws SQLException {
         String sql = "SELECT MAX(review_id) as max_id FROM card_review";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt("max_id");
-        }
-        catch (SQLException e) {
-            LOG.log(Level.SEVERE, "A card review query failed", e);
         }
         return 999;
     }

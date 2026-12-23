@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import com.studyapp.controller.CustomException;
 import com.studyapp.controller.MainController;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 
 import javafx.geometry.Insets;
@@ -46,7 +47,7 @@ public class CardDetailPanel {
 
         TextArea  questionArea = buildTextArea(flashcard.getQuestion(), HEADER_BLUE, "white");
         TextArea  answerArea   = buildTextArea(flashcard.getAnswer(), "white", "#333333");
-        TextField diffField    = buildDiffField(flashcard.getDifficulty().toUpperCase());
+        TextField diffField    = buildDiffField(flashcard.getDifficulty() == null ? "" : flashcard.getDifficulty().name());
 
         VBox content = buildContent(flashcard, questionArea, answerArea, diffField);
         VBox sidebar = buildSidebar( mainLayout, savedSidebar, prevContent, flashcard, mc, questionArea, answerArea, diffField, onNavigateBack);
@@ -296,12 +297,13 @@ public class CardDetailPanel {
     private static void saveChanges(Flashcard flashcard, MainController mc, String newQuestion, String newAnswer, String newDifficulty) throws CustomException{
         String oldQuestion = flashcard.getQuestion();
         String oldAnswer = flashcard.getAnswer();
-        String oldDifficulty = flashcard.getDifficulty();
+        Difficulty oldDifficulty = flashcard.getDifficulty();
+        Difficulty difficulty = MainController.parseDifficulty(newDifficulty);
 
-        if(!newQuestion.equals(oldQuestion) || !newAnswer.equals(oldAnswer) || !newDifficulty.equals(oldDifficulty)){
+        if(!newQuestion.equals(oldQuestion) || !newAnswer.equals(oldAnswer) || difficulty != oldDifficulty){
             flashcard.setQuestion(newQuestion);
             flashcard.setAnswer(newAnswer);
-            flashcard.setDifficulty(newDifficulty);
+            flashcard.setDifficulty(difficulty);
             try{
                 mc.updateFlashcard(flashcard);
             }catch(CustomException e){

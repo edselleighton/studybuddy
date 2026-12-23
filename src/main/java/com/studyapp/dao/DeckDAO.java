@@ -13,7 +13,7 @@ public interface DeckDAO {
     public void update(Connection conn, Deck deck) throws SQLException;
     public void delete(int deckID) throws SQLException;
     public void delete(Connection conn, int deckID) throws SQLException;
-    public Deck findByID(int deckID);
-    public List<Deck> getAllDecks();
-    public int getLastID();
+    public Deck findByID(int deckID) throws SQLException;
+    public List<Deck> getAllDecks() throws SQLException;
+    public int getLastID() throws SQLException;
 }

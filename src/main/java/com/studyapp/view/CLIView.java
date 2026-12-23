@@ -332,7 +332,7 @@ public class CLIView {
                 case 2: // EDIT DIFFICULTY
                     System.out.print("Enter difficulty level: ");
                     value = readLine();
-                    card.setDifficulty(value);
+                    card.setDifficulty(MainController.parseDifficulty(value));
                     break;
             }
 

@@ -22,7 +22,35 @@ public class Main extends Application {
         if (MAIN_CONTROLLER.tryAutoLogin()) {
             SplashScreen.show(primaryStage, MAIN_CONTROLLER, () -> {});
         } else {
-            showLogin(primaryStage, MAIN_CONTROLLER.getAutoLoginMessage());
+            showAutoLoginFailure(primaryStage);
+        }
+    }
+
+    /**
+     * Shows the login card with the reason auto-login failed. When signing in
+     * worked but the data could not be loaded, the error offers Retry, which
+     * runs the auto-login again.
+     */
+    private static void showAutoLoginFailure(Stage stage) {
+        String message = MAIN_CONTROLLER.getAutoLoginMessage();
+        if (!MAIN_CONTROLLER.isAutoLoginLoadFailure()) {
+            showLogin(stage, message);
+            return;
+        }
+        showLogin(stage, null);
+        Platform.runLater(() -> MainFrame.showErrorDialog(message, () -> retryAutoLogin(stage)));
+    }
+
+    private static void retryAutoLogin(Stage stage) {
+        if (MAIN_CONTROLLER.tryAutoLogin()) {
+            SplashScreen.show(stage, MAIN_CONTROLLER, () -> {});
+            return;
+        }
+        String message = MAIN_CONTROLLER.getAutoLoginMessage();
+        if (MAIN_CONTROLLER.isAutoLoginLoadFailure()) {
+            MainFrame.showErrorDialog(message, () -> retryAutoLogin(stage));
+        } else if (message != null) {
+            MainFrame.showErrorDialog(message);
         }
     }
 

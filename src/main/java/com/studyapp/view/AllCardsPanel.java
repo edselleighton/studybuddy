@@ -7,6 +7,7 @@ import java.util.List;
 import com.studyapp.controller.CustomException;
 import com.studyapp.controller.MainController;
 import com.studyapp.model.Deck;
+import com.studyapp.model.Difficulty;
 import com.studyapp.model.Flashcard;
 
 import javafx.geometry.Insets;
@@ -310,8 +311,10 @@ public class AllCardsPanel {
         diffLabel.setTextFill(Color.web(PRIMARY_BLUE));
 
         ComboBox<String> diffCombo = new ComboBox<>();
-        diffCombo.getItems().addAll("EASY", "MEDIUM", "HARD");
-        diffCombo.setValue("MEDIUM");
+        for (Difficulty difficulty : Difficulty.values()) {
+            diffCombo.getItems().add(difficulty.name());
+        }
+        diffCombo.setValue(Difficulty.MEDIUM.name());
         diffCombo.setStyle("-fx-background-color: white; -fx-border-color: " + PRIMARY_BLUE + "; -fx-border-width: 2; -fx-border-radius: 4; -fx-background-radius: 4; -fx-font-family: 'Segoe UI'; -fx-font-size: 14; -fx-text-fill: " + PRIMARY_BLUE + ";");
 
         HBox diffRow = new HBox(12, diffLabel, new Region(), diffCombo);
@@ -409,7 +412,7 @@ public class AllCardsPanel {
         answer.setFont(UiScale.bodyFont(20));
         answer.setTextFill(Color.web("#475569"));
 
-        Label difficulty = new Label("Difficulty: " + flashcard.getDifficulty().toUpperCase());
+        Label difficulty = new Label("Difficulty: " + (flashcard.getDifficulty() == null ? "" : flashcard.getDifficulty().name()));
         difficulty.setFont(UiScale.bodyFont(18));
         difficulty.setTextFill(Color.web(PRIMARY_BLUE));
 
